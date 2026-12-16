@@ -3841,5 +3841,28 @@ if(window.ayhClaude&&typeof window.ayhClaude.use=='function')window.ayhClaude.us
 window.__var50={units,choose};
 }catch(z){}})();
 
+;
+/* AJOUT 51 */
+(function(){try{
+const KF='ayh_pickflag';
+const ss=v=>{try{if(v===undefined)return sessionStorage.getItem(KF);if(v)sessionStorage.setItem(KF,v);else sessionStorage.removeItem(KF)}catch(e){return null}};
+function card(id,html,btn,ms){try{const o=document.getElementById(id);if(o)o.remove();const d=document.createElement('div');d.id=id;
+  d.style.cssText='position:fixed;left:12px;right:12px;bottom:76px;z-index:99999;background:#14532d;color:#fff;border:1px solid #22c55e;border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.45)';
+  d.innerHTML=html+(btn?'<div style="margin-top:10px"><button type="button" style="background:#22c55e;color:#052e16;border:0;border-radius:10px;padding:9px 16px;font-size:15px;font-weight:600">'+btn+'</button></div>':'');
+  (document.body||document.documentElement).appendChild(d);const b=d.querySelector('button');if(b)b.onclick=()=>d.remove();if(ms)setTimeout(()=>{try{d.remove()}catch(e){}},ms)}catch(e){}}
+/* 1. Le téléphone a rechargé la page pendant le choix du fichier : message clair et rassurant */
+try{const t=+ss()||0;if(t){ss('');if(Date.now()-t<900000){const go=()=>setTimeout(()=>card('memok','<b>Pas d’inquiétude, rien n’est perdu.</b><br>Ton téléphone manquait de mémoire pendant le choix du fichier, alors il a simplement rechargé l’application. Tes épreuves, tes grilles et tes réglages sont intacts.<br><br><b>Pour réussir :</b> ferme les autres applications (musique, WhatsApp, caméra…), puis choisis les pages quelques-unes à la fois (5 au maximum).','J’ai compris'),700);
+  if(document.readyState=='loading')document.addEventListener('DOMContentLoaded',go);else go()}}}catch(e){}
+const inp=t=>{try{return t&&t.closest&&(t.closest('input[type=file]')||((t.closest('label')||{}).querySelector&&t.closest('label').querySelector('input[type=file]')))}catch(e){return null}};
+document.addEventListener('click',e=>{try{if(inp(e.target))ss(String(Date.now()))}catch(x){}},true);
+const clear=()=>setTimeout(()=>ss(''),2500);
+window.addEventListener('focus',clear);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')clear()});
+/* 2. Sélection lourde : conseil avant que le téléphone ne manque de mémoire */
+document.addEventListener('change',e=>{try{const i=e.target;if(!i||i.type!='file'||!i.files)return;ss('');const F=[...i.files];if(!F.length)return;
+  const tot=F.reduce((a,f)=>a+(f.size||0),0),big=F.some(f=>/\.pdf$/i.test(f.name||'')&&f.size>6e6),nI=F.filter(f=>/^image\//.test(f.type||'')).length,low=(navigator.deviceMemory||8)<=3;
+  if(nI>(low?4:8)||tot>(low?15e6:30e6)||big)card('memw','<b>Beaucoup de données d’un coup.</b><br>Sur certains téléphones, cela peut recharger l’application. Pas de panique : tes données sont gardées. Si cela arrive, ferme les autres applications et envoie les pages par groupes de 5.','OK',9000)}catch(x){}},true);
+window.__mem51=1;
+}catch(z){}})();
+
 </script>
 </body></html>
