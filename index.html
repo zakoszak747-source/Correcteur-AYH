@@ -3864,5 +3864,120 @@ document.addEventListener('change',e=>{try{const i=e.target;if(!i||i.type!='file
 window.__mem51=1;
 }catch(z){}})();
 
+;
+/* AJOUT 52 */
+(function(){try{
+const MAXF=6,GL=u=>{try{return typeof u=='function'}catch(e){return false}};
+const dataBlob=u=>{try{const m=/^data:([^;]+);base64,(.*)$/.exec(u);if(!m)return null;const b=atob(m[2]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:m[1]})}catch(e){return null}};
+const gmsg=t=>{try{const g=document.getElementById('gm');if(g)g.textContent=t}catch(e){}};
+const LEC='LEÇONS DE RÉFÉRENCE',FIG='\n\nFIGURES ET LEÇONS (prioritaire) : lis chaque figure de l’épreuve (balance, éprouvette graduée, courbe, circuit, schéma légendé…) avec une extrême précision : lis les graduations, additionne les masses marquées, soustrais les volumes, compte les divisions, et écris dans la réponse attendue les valeurs lues, le calcul et la conclusion (ex. 100 + 50 + 8 = 158 g ; 37 − 17 = 20 cm³ ; ρ = 158 / 20 = 7,9 g/cm³ donc le fer). Vérifie tes lectures en les recalculant. N’invente aucune valeur qui ne figure pas sur la figure. PRIORITÉ AUX LEÇONS : réponds d’abord d’après les LEÇONS DE RÉFÉRENCE fournies (mêmes définitions, mêmes formules, même vocabulaire ; si la réponse demandée y figure, recopie-la telle quelle). Si un point n’y figure pas, ou s’il n’y a aucune leçon, réponds avec tes propres connaissances du programme togolais, avec exactitude, sans contredire les leçons.';
+const isImp=p=>typeof p=='string'&&/Lis l’épreuve fournie/.test(p)&&/"parties"/.test(p);
+const isSolve=p=>typeof p=='string'&&(/Voici un exercice d’une épreuve :/.test(p)||/rédige la réponse attendue complète et exacte \(corrigé\)/.test(p));
+function lessonsFor(e){try{let L=(typeof lecTxt=='function')?lecTxt(e):'';if(L)return{t:L,o:0};
+  const U=lecUnits().filter(x=>mtk(x.mat)==mtk(e.mat));if(!U.length)return{t:'',o:0};let t='',left=45000;const cap=[];let rem=U.length;U.map((x,i)=>[String(x.txt||'').length,i]).sort((a,b)=>a[0]-b[0]).forEach(([n,i])=>{const k=Math.min(n,Math.floor(left/rem));cap[i]=k;left-=k;rem--});
+  U.forEach((x,i)=>{const c=String(x.txt||'').slice(0,cap[i]);if(c)t+='\n--- '+x.titre+' ('+(x.classe||'toutes classes')+', '+x.mat+') ---\n'+c+'\n'});return{t,o:t?1:0}}catch(x){return{t:'',o:0}}}
+async function docsOf(e){const out=[],blobs=[];
+  const one=async(L,lab)=>{for(const a of(L||[])){if(!a)continue;
+    if(a.k=='tab'&&Array.isArray(a.c))out.push(lab+' — TABLEAU'+(a.t?' « '+a.t+' »':'')+' :\n'+a.c.map(r=>r.join(' | ')).join('\n'));
+    else if(a.k=='txt'&&a.x)out.push(lab+' — DOCUMENT : '+a.x);
+    else if(a.k=='img'){out.push(lab+' — FIGURE'+(a.t?' « '+a.t+' »':'')+(a.d?' : '+a.d:''));
+      if(a.i&&blobs.length<3){try{const r=await pg('att:'+a.i),b=r&&dataBlob(r.d);if(b)blobs.push(b)}catch(x){}}}}};
+  await one(e.satt,'Situation problème');for(const q of(e.q||[]))await one(q.att,'Question '+(q.n||'?'));
+  return{txt:out.join('\n\n'),blobs}}
+const wrapUse=use=>async function(n){const s=await use.apply(this,arguments);
+  if(n!=='sample'||typeof s!='function'||s.__o52||typeof s.json!='function')return s;const oj=s.json;
+  const w=function(){return s.apply(this,arguments)};
+  return Object.assign(w,s,{__o52:1,json:async function(p,o){let q=p,oo=o;
+    try{if(isImp(p)&&p.indexOf('FIGURES ET LEÇONS (prioritaire)')<0){let add='';const e=E();if(e&&p.indexOf(LEC)<0){const L=lessonsFor(e).t;if(L)add='\n\n'+LEC+' (cours de l’enseignant) :\n'+L}q=p+add+FIG}
+      else if(isSolve(p)&&p.indexOf('FIGURES ET LEÇONS (prioritaire)')<0){const e=E();let add='';
+        if(e){const L=lessonsFor(e).t;if(L&&p.indexOf(LEC)<0)add+='\n\n'+LEC+' (cours de l’enseignant ; à utiliser pour les définitions, les formules et le vocabulaire) :\n'+L;
+          const d=await docsOf(e);if(d.txt)add+='\n\nDOCUMENTS DE L’ÉPREUVE (valeurs lues sur les tableaux et figures ; utilise-les pour répondre) :\n'+d.txt;
+          if(d.blobs.length&&!(o&&o.images&&o.images.length)){let ok=true;try{const l=await s.limits();ok=!!(l&&l.images)}catch(x){}if(ok)oo=Object.assign({},o||{},{images:d.blobs})}}
+        q=p+add+FIG+(oo&&oo.images?'\nLes images jointes sont les figures de l’épreuve : lis-y les valeurs.':'')}}catch(x){q=p;oo=o}
+    return oj.call(s,q,oo)}})};
+if(window.ayhClaude&&typeof window.ayhClaude.use=='function')window.ayhClaude.use=wrapUse(window.ayhClaude.use);
+
+/* ---------- pages : photos et PDF ---------- */
+let pdfjsP=null;
+async function pdfjs(){if(window.pdfjsLib)return window.pdfjsLib;if(!pdfjsP)pdfjsP=(async()=>{await lj('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');const L=window.pdfjsLib;if(!L)throw new Error('pdfjs');L.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';return L})();return pdfjsP}
+const isPdf=f=>/\.pdf$/i.test(f.name||'')||f.type=='application/pdf',isImg=f=>((f.type||'').indexOf('image/')==0||/\.(jpe?g|png|webp)$/i.test(f.name||''))&&!isPdf(f);
+async function imgCanvas(f){let u;try{u=window.__fastImg?await window.__fastImg(f,2200,.92):null}catch(x){u=null}
+  if(!u)u=await new Promise((o,n)=>{const r=new FileReader();r.onload=()=>o(r.result);r.onerror=n;r.readAsDataURL(f)});
+  const im=await new Promise((o,n)=>{const m=new Image();m.onload=()=>o(m);m.onerror=n;m.src=u});
+  const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);return c}
+async function pdfCanvas(doc,n){const pgx=await doc.getPage(n),v0=pgx.getViewport({scale:1}),sc=Math.min(3,2200/Math.max(v0.width,v0.height)),vp=pgx.getViewport({scale:sc}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pgx.render({canvasContext:x,viewport:vp}).promise;return c}
+async function pageList(F){const im=F.filter(isImg),pd=F.filter(isPdf),L=im.map(f=>({f}));
+  for(const f of pd){try{const lib=await pdfjs(),doc=await lib.getDocument({data:await f.arrayBuffer()}).promise;for(let i=1;i<=doc.numPages;i++)L.push({doc,n:i})}catch(x){L.push({err:1})}}
+  return L}
+const cache=new Map();
+async function pageCanvas(L,p){const k=p;if(cache.has(k))return cache.get(k);const s=L[p-1];if(!s||s.err)return null;let c=null;try{c=s.f?await imgCanvas(s.f):await pdfCanvas(s.doc,s.n)}catch(x){c=null}cache.set(k,c);return c}
+function crop(c,b){const W=c.width,H=c.height,m=6,x0=Math.max(0,b[0]-m),y0=Math.max(0,b[1]-m),x1=Math.min(1000,b[2]+m),y1=Math.min(1000,b[3]+m),sx=Math.round(x0/1000*W),sy=Math.round(y0/1000*H),sw=Math.max(8,Math.round((x1-x0)/1000*W)),sh=Math.max(8,Math.round((y1-y0)/1000*H)),k=Math.min(1,1400/Math.max(sw,sh)),o=document.createElement('canvas');o.width=Math.round(sw*k);o.height=Math.round(sh*k);const x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,o.width,o.height);x.drawImage(c,sx,sy,sw,sh,0,0,o.width,o.height);return{u:o.toDataURL('image/jpeg',.9),w:o.width,h:o.height}}
+const okBox=b=>Array.isArray(b)&&b.length==4&&b.every(v=>typeof v=='number'&&isFinite(v))&&b[2]-b[0]>=40&&b[3]-b[1]>=40&&b[0]>=-5&&b[1]>=-5&&b[2]<=1005&&b[3]<=1005;
+const FPROMPT=(e)=>'Tu analyses les pages d’une épreuve de '+e.mat+' (classe de '+e.classe+'). Les pages sont numérotées à partir de 1 dans l’ordre des fichiers fournis (photos d’abord, puis les pages des PDF).\nRepère TOUTES les figures : schémas, dessins, photos, courbes et graphiques, circuits, cartes, figures géométriques, instruments gradués (PAS les tableaux de texte ni les paragraphes).\nPour chaque figure donne : "page" ; "box" = [x0,y0,x1,y1] en millièmes de la page (0 à 1000, origine en haut à gauche), un cadre SERRÉ autour de la figure avec ses légendes, ses graduations et ses titres, sans le texte de l’énoncé ; "ex" = numéro de l’exercice (1, 2 ou 3) ; "n" = numéro de la question concernée (chaîne vide pour la situation problème de l’exercice 1) ; "t" = titre court ; "d" = description précise (éléments, légendes en français, disposition) ; "lectures" = toutes les valeurs qui se lisent sur la figure, avec leur unité (graduations, masses marquées, niveaux, angles, positions…), lues avec soin et sans conclusion hasardeuse.\nRéponds uniquement par un JSON : {"figures":[{"page":1,"box":[420,150,990,380],"ex":1,"n":"","t":"…","d":"…","lectures":"…"}]}. Si l’épreuve ne contient aucune figure, réponds {"figures":[]}.';
+function target(e,f){const ex=+f.ex||1,n=String(f.n||'').trim();
+  if(ex==1||(!n&&ex<2))return{k:'s'};
+  const Q=e.q||[],part=q=>String(q.part||''),inEx=q=>new RegExp('\\b'+(ex==2?'(2|II)':'(3|III)')+'\\b','i').test(part(q).slice(0,16));
+  let i=Q.findIndex(q=>inEx(q)&&String(q.n||'').trim()==n);if(i<0)i=Q.findIndex(q=>String(q.n||'').trim()==n&&n);if(i<0)i=Q.findIndex(inEx);
+  return i>=0?{k:i}:{k:'s'}}
+function attach(e,t,att){const L=t.k==='s'?(e.satt=e.satt||[]):(e.q[t.k].att=e.q[t.k].att||[]);
+  for(let i=L.length-1;i>=0;i--){const a=L[i];if(a&&a.k=='img'&&!a.i)L.splice(i,1)}L.push(att)}
+async function verify(e,figs,sm){const ind=[];(e.c||[]).forEach((c,ci)=>(c.i||[]).forEach((y,ii)=>ind.push({c:ci,i:ii,n:y.n,a:y.a})));if(!ind.length||!figs.length)return 0;
+  const blobs=[];for(const f of figs.slice(0,3)){try{const r=await pg('att:'+f.id),b=r&&dataBlob(r.d);if(b)blobs.push(b)}catch(x){}}
+  const cons=(e.cons||[]).slice(0,e.nc||1).map((c,j)=>'CONSIGNE '+(j+1)+' : '+c).join('\n');
+  const pr='Tu es un enseignant togolais expérimenté de '+e.mat+' (classe de '+e.classe+'). SITUATION : '+(e.sit||'')+'\n'+cons+'\nLECTURES DES FIGURES (les images jointes sont les figures) :\n'+figs.map(f=>f.t+' : '+f.l).join('\n')+'\n\nRÉPONSES ATTENDUES ACTUELLES (c = critère, i = indicateur, a = réponse attendue pour la consigne 1 puis la consigne 2) :\n'+ind.map(x=>'c'+x.c+' i'+x.i+' | '+x.n+' | '+JSON.stringify(x.a)).join('\n')+'\n\nRelis les figures et les valeurs lues. Pour chaque indicateur dont la réponse attendue est fausse, incomplète ou contredit les figures, réécris-la avec les valeurs lues, le calcul et la conclusion (résultat avec unité). Ne renvoie QUE les indicateurs à corriger ; laisse intacts ceux qui sont justes. Texte simple, sans LaTeX.\nRéponds uniquement par un JSON : {"corrections":[{"c":0,"i":1,"a":["réponse consigne 1","réponse consigne 2"]}]}';
+  let r;try{r=await sm.json(pr,blobs.length?{images:blobs,cache:false}:{cache:false})}catch(x){return 0}let n=0;
+  ((r&&r.corrections)||[]).forEach(o=>{const y=e.c[+o.c]&&e.c[+o.c].i[+o.i];if(!y||!Array.isArray(o.a))return;o.a.slice(0,2).forEach((t,j)=>{t=clr(String(t||'').trim());if(t&&(j<(e.nc||1))){y.a=y.a||['',''];if(y.a[j]!==t){y.a[j]=t;n++}}})});return n}
+async function figures(F0){const e=E();if(!e)return;const pages=F0.filter(f=>isImg(f)||isPdf(f));if(!pages.length)return;
+  let sm;try{sm=await ayhClaude.use('sample')}catch(x){}if(!sm)return;
+  gmsg('Lecture des figures de l’épreuve…');cache.clear();
+  let r;try{r=await sm.json(FPROMPT(e),{images:[...await Promise.all(F0.filter(isImg).map(async f=>{try{return await new Promise(ok=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const k=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(ok,'image/jpeg',.85)};i.onerror=()=>{URL.revokeObjectURL(u);ok(f)};i.src=u})}catch(x){return f}})),...F0.filter(isPdf).map(f=>new Blob([f],{type:'application/pdf'}))],cache:false})}catch(x){r=null}
+  const list=((r&&r.figures)||[]).filter(f=>f&&okBox(f.box)).slice(0,MAXF);if(!list.length){cache.clear();return}
+  const L=await pageList(F0),done=[];
+  for(const f of list){const t=target(e,f),lec=String(f.lectures||'').trim(),des=String(f.d||'').trim(),ttl=clr(String(f.t||'Figure')),
+      d=(des+(lec?' LECTURES : '+lec:'')).trim();let id='',ok=false;
+    try{const c=await pageCanvas(L,Math.max(1,Math.round(+f.page||1)));if(c){const k=crop(c,f.box.map(v=>Math.max(0,Math.min(1000,v))));id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);await pg('att:'+id,{d:k.u,w:k.w,h:k.h});ok=true;
+        attach(e,t,{k:'img',t:ttl,s:'',i:id,w:k.w/k.h>1.9?80:(k.w/k.h<.8?45:60),d});done.push({id,t:ttl,l:lec||des})}}catch(x){ok=false}
+    if(!ok){const a={k:'img',t:ttl,s:'',i:'',d,w:60};attach(e,t,a);
+      try{if(typeof aiGen=='function'&&d){const L2=t.k==='s'?e.satt:e.q[t.k].att;const j=L2.indexOf(a);if(j>=0){const bt={textContent:'',disabled:false};await aiGen(t.k,j,bt);if(a.i)done.push({id:a.i,t:ttl,l:lec||des})}}}catch(x){}}}
+  cache.clear();sv();let nv=0;if(done.length){gmsg('Vérification du corrigé avec les valeurs lues…');try{nv=await verify(e,done,sm)}catch(x){}}
+  sv();ed();const miss=list.length-done.length+done.filter(x=>false).length;const sans=[...(e.satt||[]),...(e.q||[]).flatMap(q=>q.att||[])].filter(x=>x&&x.k=='img'&&!x.i).length;if(sans)setTimeout(()=>msg('Une figure n’a pas pu être recadrée depuis le PDF (connexion) : importe plutôt l’épreuve en photo, ou ajoute l’image dans « Documents, tableaux et schémas ».'),2600);msg((list.length)+' figure'+(list.length>1?'s':'')+' de l’épreuve reproduite'+(list.length>1?'s':'')+(nv?' ; '+nv+' réponse'+(nv>1?'s':'')+' attendue'+(nv>1?'s':'')+' corrigée'+(nv>1?'s':'')+' d’après la figure':'')+'. À vérifier.')}
+
+/* ---------- Word : images intégrées au fichier ---------- */
+const isDocx=f=>/\.docx$/i.test(f.name||'');
+async function zipRead(f){const buf=await f.arrayBuffer(),v=new DataView(buf),u=new Uint8Array(buf),td=new TextDecoder();let q=u.length-22;while(q>=0&&v.getUint32(q,true)!=0x06054b50)q--;if(q<0)return null;
+  const n=v.getUint16(q+10,true);let c=v.getUint32(q+16,true);const M={};
+  for(let i=0;i<n;i++){if(v.getUint32(c,true)!=0x02014b50)break;const cm=v.getUint16(c+10,true),cs=v.getUint32(c+20,true),nl=v.getUint16(c+28,true),xl=v.getUint16(c+30,true),kl=v.getUint16(c+32,true),lo=v.getUint32(c+42,true),nm=td.decode(u.subarray(c+46,c+46+nl));M[nm]={cm,cs,lo};c+=46+nl+xl+kl}
+  const get=async nm=>{const m=M[nm];if(!m)return null;const st=m.lo+30+v.getUint16(m.lo+26,true)+v.getUint16(m.lo+28,true),raw=u.subarray(st,st+m.cs);if(m.cm==0)return raw;if(typeof DecompressionStream=='undefined')return null;return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())};
+  return{M,get,td}}
+async function docxImages(f){const z=await zipRead(f);if(!z)return[];const dx=await z.get('word/document.xml'),rx=await z.get('word/_rels/document.xml.rels');if(!dx||!rx)return[];
+  const xml=z.td.decode(dx),rel=z.td.decode(rx),R={};(rel.match(/<Relationship\b[^>]*>/g)||[]).forEach(t=>{const i=/\bId="([^"]+)"/.exec(t),g=/\bTarget="([^"]+)"/.exec(t);if(i&&g)R[i[1]]=g[1]});
+  const out=[],seen=new Set(),re=/<(?:a:blip|v:imagedata)\b[^>]*?\b(?:r:embed|r:id)="([^"]+)"/g;let m;
+  while((m=re.exec(xml))){const t=R[m[1]];if(!t||seen.has(t))continue;seen.add(t);const ext=(/\.(png|jpe?g|gif|webp)$/i.exec(t)||[])[1];if(!ext)continue;
+    const nm=t.replace(/^\/?(word\/)?/,'word/'),b=await z.get(nm);if(!b||b.length<3000)continue;out.push(new Blob([b],{type:'image/'+(/jpe?g/i.test(ext)?'jpeg':ext.toLowerCase())}));if(out.length>=8)break}
+  return out}
+async function shrinkBlob(b,m){return new Promise(ok=>{const u=URL.createObjectURL(b),i=new Image();i.onload=()=>{const k=Math.min(1,m/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok({u:c.toDataURL('image/jpeg',.88),w:c.width,h:c.height})};i.onerror=()=>{URL.revokeObjectURL(u);ok(null)};i.src=u})}
+async function docxFigs(F0){const e=E();if(!e)return;let sm;try{sm=await ayhClaude.use('sample')}catch(x){}if(!sm)return;let B=[];
+  for(const f of F0.filter(isDocx)){try{B=B.concat(await docxImages(f))}catch(x){}}if(!B.length)return;B=B.slice(0,8);
+  gmsg('Lecture des images du fichier Word…');
+  const sm1=[];for(const b of B){sm1.push(await shrinkBlob(b,1200))}
+  const ctx='SITUATION : '+(e.sit||'')+'\n'+(e.q||[]).map(q=>'Question '+(q.part?q.part.slice(0,12)+' ':'')+(q.n||'?')+' : '+String(q.en||'').replace(/\n/g,' / ').slice(0,140)).join('\n');
+  const bl=sm1.map(x=>x?dataBlob(x.u):null).filter(Boolean);if(!bl.length)return;
+  let r;try{r=await sm.json('Voici, dans l’ordre d’apparition, les '+bl.length+' images extraites du fichier Word d’une épreuve de '+e.mat+' (classe de '+e.classe+'). Texte de l’épreuve déjà lu :\n'+ctx+'\n\nPour chaque image donne : "k" = son numéro (1 à '+bl.length+') ; "figure" = true s’il s’agit d’une vraie figure (schéma, photo, courbe, instrument gradué, circuit, carte…) et false pour un logo, un en-tête ou un décor ; "ex" = exercice concerné (1, 2 ou 3) ; "n" = numéro de la question concernée (chaîne vide pour la situation problème) ; "t" = titre court ; "d" = description précise ; "lectures" = toutes les valeurs lisibles sur la figure avec leur unité.\nRéponds uniquement par un JSON : {"figures":[{"k":1,"figure":true,"ex":1,"n":"","t":"…","d":"…","lectures":"…"}]}',{images:bl,cache:false})}catch(x){r=null}
+  const done=[];
+  for(const f of((r&&r.figures)||[]).slice(0,MAXF)){const k=Math.round(+f.k)-1,x=sm1[k];if(!f||f.figure===false||!x)continue;const t=target(e,f),lec=String(f.lectures||'').trim(),des=String(f.d||'').trim(),ttl=clr(String(f.t||'Figure')),d=(des+(lec?' LECTURES : '+lec:'')).trim();
+    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);try{await pg('att:'+id,{d:x.u,w:x.w,h:x.h});attach(e,t,{k:'img',t:ttl,s:'',i:id,w:x.w/x.h>1.9?80:(x.w/x.h<.8?45:60),d});done.push({id,t:ttl,l:lec||des})}catch(z){}}
+  sv();let nv=0;if(done.length){gmsg('Vérification du corrigé avec les valeurs lues…');try{nv=await verify(e,done,sm)}catch(x){}}
+  sv();ed();if(done.length)msg(done.length+' figure'+(done.length>1?'s':'')+' du fichier Word reprise'+(done.length>1?'s':'')+(nv?' ; '+nv+' réponse'+(nv>1?'s':'')+' attendue'+(nv>1?'s':'')+' corrigée'+(nv>1?'s':'')+' d’après la figure':'')+'. À vérifier.')}
+const og=window.gen2;
+if(typeof og=='function')window.gen2=async function(){const F0=(typeof imgs!='undefined'&&Array.isArray(imgs))?[...imgs]:[];
+  try{const e=E();if(e&&F0.length&&typeof lecTxt=='function'&&!lecTxt(e)){const f=lessonsFor(e);
+    setTimeout(()=>msg(f.o?'Aucune leçon de ta classe : l’IA lira tes leçons de '+e.mat+' des autres classes.':'Aucune leçon enregistrée : l’IA corrigera avec ses connaissances du programme.'),600)}}catch(x){}
+  const r=await og.apply(this,arguments);
+  try{const e=E();if(e&&F0.length&&F0.some(f=>isImg(f)||isPdf(f)))await figures(F0);else if(e&&F0.some(isDocx))await docxFigs(F0)}catch(x){gmsg('')}
+  return r};
+window.__fig52={okBox,target,crop};
+}catch(z){}})();
+
 </script>
 </body></html>
