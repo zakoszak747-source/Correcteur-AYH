@@ -4061,7 +4061,7 @@ async function cam(inp){if(busy)return;busy=true;const shots=[];let stream=null,
   mid.appendChild(sh);mid.appendChild(cnt);bar.appendChild(bx);bar.appendChild(mid);bar.appendChild(bd);ov.id='cam53';ov.appendChild(hint);ov.appendChild(vid);ov.appendChild(bar);document.body.appendChild(ov);
   const stop=()=>{try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}try{ov.remove()}catch(e){}busy=false};
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:3072}},audio:false})}
-  catch(x){stop();inp.__native=true;try{inp.click()}catch(e){}setTimeout(()=>{inp.__native=false},800);return}
+  catch(x){stop();try{msg('Caméra intégrée indisponible ('+((x&&x.name)||'erreur')+'). Autorise la caméra pour ce site dans les réglages du navigateur, ou prends la photo avec l’appareil du téléphone puis utilise « Choisir dans la galerie ».')}catch(e){}inp.__native=true;try{inp.click()}catch(e){}setTimeout(()=>{inp.__native=false},800);return}
   vid.srcObject=stream;try{await vid.play()}catch(e){}
   track=stream.getVideoTracks()[0];try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
   try{const cp=track.getCapabilities&&track.getCapabilities();if(cp&&cp.torch){let on=false;const tb=mk('button','position:absolute;right:14px;top:14px;border:0;border-radius:18px;background:#333;color:#fff;font-size:15px;padding:8px 14px','Lampe');tb.onclick=async()=>{on=!on;try{await track.applyConstraints({advanced:[{torch:on}]})}catch(e){}};ov.appendChild(tb)}}catch(e){}
@@ -4077,6 +4077,51 @@ async function cam(inp){if(busy)return;busy=true;const shots=[];let stream=null,
 document.addEventListener('click',e=>{try{const t=e.target,i=t&&t.closest&&(t.closest('input[type=file][capture]')||((t.closest('label')||{}).querySelector&&t.closest('label').querySelector('input[type=file][capture]')));
   if(!i||i.__native||busy)return;e.preventDefault();e.stopPropagation();clearFlag();cam(i)}catch(x){}},true);
 window.__cam53=cam;
+}catch(z){}})();
+
+;
+/* AJOUT 54 */
+(function(){try{
+const og=window.gen2;if(typeof og!='function'||!window.ayhClaude)return;
+const dB=u=>{try{const m=/^data:([^;]+);base64,(.*)$/.exec(u);if(!m)return null;const b=atob(m[2]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:m[1]})}catch(e){return null}};
+const num=v=>{const t=String(v==null?'':v).replace(/\s/g,'').replace(',','.'),x=parseFloat(t);return isFinite(x)?x:null};
+const fr=x=>{let s=String(Math.round(x*1e6)/1e6);return s.replace('.',',')};
+const isPdf=f=>/\.pdf$/i.test(f.name||'')||f.type=='application/pdf';
+async function images(e,F0){const out=[];
+  const all=[...(e.satt||[]),...(e.q||[]).flatMap(q=>q.att||[])];
+  for(const a of all){if(out.length>=3)break;if(a&&a.k=='img'&&a.i&&!a.ai){try{const r=await pg('att:'+a.i),b=r&&dB(r.d);if(b)out.push(b)}catch(x){}}}
+  if(!out.length){for(const f of F0){if(out.length>=3)break;if(isPdf(f))continue;try{const u=window.__fastImg?await window.__fastImg(f,1600,.85):null,b=u&&dB(u);if(b)out.push(b)}catch(x){}}}
+  return out}
+function lectures(e){const o=[];[...(e.satt||[]),...(e.q||[]).flatMap(q=>q.att||[])].forEach(a=>{if(a&&a.k=='img'&&a.d)o.push((a.t||'Figure')+' : '+a.d)});return o.join('\n')}
+async function finalSolve(F0){
+  const e=E();if(!e||!String(e.sit||'').trim())return;
+  let sm;try{sm=await window.ayhClaude.use('sample')}catch(x){}if(!sm)return;
+  const gm=t=>{try{const g=document.getElementById('gm');if(g)g.textContent=t}catch(x){}};
+  gm('Vérification finale des calculs de la situation…');
+  const imgs=await images(e,F0),op=imgs.length?{images:imgs,cache:false}:{cache:false};
+  const cons=(e.cons||[]).slice(0,e.nc||2).map((c,j)=>'CONSIGNE '+(j+1)+' : '+c).join('\n'),lec=lectures(e);
+  const base='SITUATION : '+e.sit+'\n'+cons+(lec?'\nLECTURE DES FIGURES : '+lec:'')+'\n';
+  // 1) relevé des valeurs sur la figure ; l’addition est faite ici, pas par l’IA
+  let rel=null;try{rel=await sm.json('Tu es un enseignant de '+e.mat+' ('+e.classe+'). '+base+'\nLes images jointes sont les figures de l’épreuve. Relève TOUTES les valeurs écrites sur les figures. Les masses marquées sont les petites masses posées ENSEMBLE sur le même plateau de la balance : liste CHAQUE masse séparément (par exemple 2,5 ; 20 ; 30), ne retiens pas une seule d’entre elles. Pour chaque volume lis aussi le niveau initial et le niveau final. Réponds en JSON : {"mesures":[{"nom":"masses marquées posées sur le plateau","termes":[nombres],"unite":"g"},{"nom":"volume initial","termes":[nombre],"unite":"mL"},{"nom":"volume final","termes":[nombre],"unite":"mL"}]} ; une mesure par grandeur, avec tous ses termes à additionner.',op)}catch(x){}
+  let calc='';
+  try{const M=((rel&&rel.mesures)||[]).filter(m=>m&&Array.isArray(m.termes)).map(m=>{const t=m.termes.map(num).filter(v=>v!=null);return{n:String(m.nom||''),t,u:String(m.unite||''),s:t.reduce((a,b)=>a+b,0)}}).filter(m=>m.t.length);
+    if(M.length)calc='\nVALEURS LUES SUR LES FIGURES ET TOTAUX CALCULÉS (exacts, à reprendre tels quels) :\n'+M.map(m=>'- '+m.n+' : '+(m.t.length>1?m.t.map(fr).join(' + ')+' = '+fr(m.s):fr(m.s))+' '+m.u).join('\n')}catch(x){}
+  // 2) corrigé complet + réponses attendues
+  const ind=[];(e.c||[]).forEach((c,ci)=>(c.i||[]).forEach((y,ii)=>ind.push({c:ci,i:ii,n:y.n,a:y.a})));
+  const old=String(e.corrige||''),ab=/situation\s*[AB]\b/i.test(old);
+  const pr='Tu es un enseignant togolais expérimenté de '+e.mat+' (classe de '+e.classe+'). '+base+calc+'\nRédige le corrigé type COMPLET de la situation, avec les valeurs ci-dessus. Règles : additionne TOUTES les masses marquées posées sur le plateau avant de calculer la masse du corps ; volume = V final − V initial ; la masse volumique = masse totale / volume, avec son unité ; conclus sur la nature de la substance en comparant aux masses volumiques du cours/programme ; pour un nombre d’atomes ou de particules, convertis d’abord les unités (1 cm = 10⁷ nm) puis divise. Chaque réponse est un RÉSULTAT calculé (calcul + unité), jamais une formule seule. Traite chaque consigne.'+(ab?' Garde les titres « SITUATION A » et « SITUATION B » du corrigé actuel et corrige chaque partie.':'')+'\nCORRIGÉ ACTUEL (peut contenir des erreurs : corrige-le) :\n'+old.slice(0,5000)+'\nRÉPONSES ATTENDUES ACTUELLES (c = critère, i = indicateur, a = réponse pour la consigne 1 puis la consigne 2) :\n'+ind.map(x=>'c'+x.c+' i'+x.i+' | '+x.n+' | '+JSON.stringify(x.a)).join('\n').slice(0,4000)+'\nRéponds en JSON : {"corrige":"texte complet","corrections":[{"c":0,"i":0,"a":["réponse consigne 1","réponse consigne 2"]}]} ; ne mets dans corrections que les réponses à changer.';
+  let r=null;try{r=await sm.json(pr,op)}catch(x){}
+  if(!r)return;let n=0;
+  const cl=typeof clr=='function'?clr:(s=>s);
+  if(typeof r.corrige=='string'&&r.corrige.trim().length>40){e.corrige=cl(r.corrige.trim());n++}
+  ((r&&r.corrections)||[]).forEach(o=>{const y=e.c&&e.c[+o.c]&&e.c[+o.c].i[+o.i];if(!y||!Array.isArray(o.a))return;o.a.slice(0,2).forEach((t,j)=>{t=cl(String(t||'').trim());if(t&&j<(e.nc||1)){y.a=y.a||['',''];if(y.a[j]!==t){y.a[j]=t;n++}}})});
+  if(n){try{sv()}catch(x){}try{if(typeof ed=='function')ed()}catch(x){}}
+  gm('');return n}
+window.__final54=finalSolve;
+window.gen2=async function(){const F0=(typeof imgs!='undefined'&&Array.isArray(imgs))?[...imgs]:[];
+  const r=await og.apply(this,arguments);
+  try{if(F0.length)await finalSolve(F0)}catch(x){}
+  return r};
 }catch(z){}})();
 
 </script>
