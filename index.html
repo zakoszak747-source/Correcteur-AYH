@@ -3911,9 +3911,25 @@ async function pageList(F){const im=F.filter(isImg),pd=F.filter(isPdf),L=im.map(
   for(const f of pd){try{const lib=await pdfjs(),doc=await lib.getDocument({data:await f.arrayBuffer()}).promise;for(let i=1;i<=doc.numPages;i++)L.push({doc,n:i})}catch(x){L.push({err:1})}}
   return L}
 const cache=new Map();
-async function pageCanvas(L,p){const k=p;if(cache.has(k))return cache.get(k);const s=L[p-1];if(!s||s.err)return null;let c=null;try{c=s.f?await imgCanvas(s.f):await pdfCanvas(s.doc,s.n)}catch(x){c=null}cache.set(k,c);return c}
+async function pageCanvas(L,p){const k=p;if(cache.has(k))return cache.get(k);const s=L[p-1];if(!s||s.err)return null;let c=null;try{c=s.f?await imgCanvas(s.f):await pdfCanvas(s.doc,s.n)}catch(x){c=null}cache.set(k,c);if(cache.size>3){const k0=cache.keys().next().value;if(k0!==k)cache.delete(k0)}return c}
 function crop(c,b){const W=c.width,H=c.height,m=6,x0=Math.max(0,b[0]-m),y0=Math.max(0,b[1]-m),x1=Math.min(1000,b[2]+m),y1=Math.min(1000,b[3]+m),sx=Math.round(x0/1000*W),sy=Math.round(y0/1000*H),sw=Math.max(8,Math.round((x1-x0)/1000*W)),sh=Math.max(8,Math.round((y1-y0)/1000*H)),k=Math.min(1,1400/Math.max(sw,sh)),o=document.createElement('canvas');o.width=Math.round(sw*k);o.height=Math.round(sh*k);const x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,o.width,o.height);x.drawImage(c,sx,sy,sw,sh,0,0,o.width,o.height);return{u:o.toDataURL('image/jpeg',.9),w:o.width,h:o.height}}
 const okBox=b=>Array.isArray(b)&&b.length==4&&b.every(v=>typeof v=='number'&&isFinite(v))&&b[2]-b[0]>=40&&b[3]-b[1]>=40&&b[0]>=-5&&b[1]>=-5&&b[2]<=1005&&b[3]<=1005;
+
+const GRIDTXT='\nUn quadrillage rouge gradué de 0 à 1000 (étiquettes sur les bords haut, bas, gauche et droite) est dessiné sur chaque page : sers-t’en pour lire les coordonnées de ton cadre avec précision ; ce quadrillage ne fait pas partie de la page. Le cadre doit entourer TOUT le dessin (instruments, légendes, graduations, titres « Exp. 1 ») et aucune ligne de texte de l’énoncé.';
+async function gridBlob(c,box){const k=Math.min(1,1500/Math.max(c.width,c.height)),W=Math.round(c.width*k),H=Math.round(c.height*k),o=document.createElement('canvas');o.width=W;o.height=H;const x=o.getContext('2d');x.drawImage(c,0,0,W,H);
+  x.lineWidth=1;x.font='bold '+Math.max(13,Math.round(W/80))+'px sans-serif';
+  for(let g=0;g<=1000;g+=100){const px=g/1000*W,py=g/1000*H;x.strokeStyle='rgba(255,0,0,.35)';x.beginPath();x.moveTo(px,0);x.lineTo(px,H);x.moveTo(0,py);x.lineTo(W,py);x.stroke();
+    const t=String(g),tw=x.measureText(t).width+6,fh=Math.max(13,Math.round(W/80))+4;x.fillStyle='rgba(255,255,255,.85)';
+    [[px-tw/2,0],[px-tw/2,H-fh],[0,py-fh/2],[W-tw,py-fh/2]].forEach(([a,b2])=>x.fillRect(Math.max(0,Math.min(W-tw,a)),Math.max(0,Math.min(H-fh,b2)),tw,fh));
+    x.fillStyle='#d00';[[px,fh-6,'c'],[px,H-6,'c']].forEach(([a,b2])=>{x.textAlign='center';x.fillText(t,Math.max(tw/2,Math.min(W-tw/2,a)),b2)});x.textAlign='left';x.fillText(t,3,Math.max(fh,Math.min(H-4,py+5)));x.textAlign='right';x.fillText(t,W-3,Math.max(fh,Math.min(H-4,py+5)));x.textAlign='left'}
+  if(box){x.strokeStyle='#0050ff';x.lineWidth=5;x.strokeRect(box[0]/1000*W,box[1]/1000*H,(box[2]-box[0])/1000*W,(box[3]-box[1])/1000*H)}
+  return await new Promise(ok=>o.toBlob(ok,'image/jpeg',.85))}
+async function checkBox(sm,c,f,box){let b=box.slice();
+  for(let t=0;t<3;t++){const bl=await gridBlob(c,b);let r=null;
+    try{r=await sm.json('Le rectangle BLEU dessiné sur cette page doit entourer EXACTEMENT la figure « '+(f.t||'figure')+' » ('+String(f.d||'').slice(0,160)+') : tout le dessin avec ses légendes, ses graduations et ses titres, sans aucune ligne de texte de l’énoncé et sans couper la figure. Le quadrillage rouge (0 à 1000) sert à lire les coordonnées ; il ne fait pas partie de la page.\nSi le rectangle est bon, réponds {"ok":true}. Sinon réponds {"ok":false,"box":[x0,y0,x1,y1]} avec le cadre corrigé en millièmes de la page (origine en haut à gauche).',{images:[bl],cache:false})}catch(x){r=null}
+    if(!r||typeof r.ok!='boolean')return{ok:true,box:b};if(r.ok===true)return{ok:true,box:b};
+    if(okBox(r.box)){b=r.box.map(v=>Math.max(0,Math.min(1000,v)))}else return{ok:false,box:b}}
+  return{ok:false,box:b}}
 const FPROMPT=(e)=>'Tu analyses les pages d’une épreuve de '+e.mat+' (classe de '+e.classe+'). Les pages sont numérotées à partir de 1 dans l’ordre des fichiers fournis (photos d’abord, puis les pages des PDF).\nRepère TOUTES les figures : schémas, dessins, photos, courbes et graphiques, circuits, cartes, figures géométriques, instruments gradués (PAS les tableaux de texte ni les paragraphes).\nPour chaque figure donne : "page" ; "box" = [x0,y0,x1,y1] en millièmes de la page (0 à 1000, origine en haut à gauche), un cadre SERRÉ autour de la figure avec ses légendes, ses graduations et ses titres, sans le texte de l’énoncé ; "ex" = numéro de l’exercice (1, 2 ou 3) ; "n" = numéro de la question concernée (chaîne vide pour la situation problème de l’exercice 1) ; "t" = titre court ; "d" = description précise (éléments, légendes en français, disposition) ; "lectures" = toutes les valeurs qui se lisent sur la figure, avec leur unité (graduations, masses marquées, niveaux, angles, positions…), lues avec soin et sans conclusion hasardeuse.\nRéponds uniquement par un JSON : {"figures":[{"page":1,"box":[420,150,990,380],"ex":1,"n":"","t":"…","d":"…","lectures":"…"}]}. Si l’épreuve ne contient aucune figure, réponds {"figures":[]}.';
 function target(e,f){const ex=+f.ex||1,n=String(f.n||'').trim();
   if(ex==1||(!n&&ex<2))return{k:'s'};
@@ -3925,22 +3941,25 @@ function attach(e,t,att){const L=t.k==='s'?(e.satt=e.satt||[]):(e.q[t.k].att=e.q
 async function verify(e,figs,sm){const ind=[];(e.c||[]).forEach((c,ci)=>(c.i||[]).forEach((y,ii)=>ind.push({c:ci,i:ii,n:y.n,a:y.a})));if(!ind.length||!figs.length)return 0;
   const blobs=[];for(const f of figs.slice(0,3)){try{const r=await pg('att:'+f.id),b=r&&dataBlob(r.d);if(b)blobs.push(b)}catch(x){}}
   const cons=(e.cons||[]).slice(0,e.nc||1).map((c,j)=>'CONSIGNE '+(j+1)+' : '+c).join('\n');
-  const pr='Tu es un enseignant togolais expérimenté de '+e.mat+' (classe de '+e.classe+'). SITUATION : '+(e.sit||'')+'\n'+cons+'\nLECTURES DES FIGURES (les images jointes sont les figures) :\n'+figs.map(f=>f.t+' : '+f.l).join('\n')+'\n\nRÉPONSES ATTENDUES ACTUELLES (c = critère, i = indicateur, a = réponse attendue pour la consigne 1 puis la consigne 2) :\n'+ind.map(x=>'c'+x.c+' i'+x.i+' | '+x.n+' | '+JSON.stringify(x.a)).join('\n')+'\n\nRelis les figures et les valeurs lues. Pour chaque indicateur dont la réponse attendue est fausse, incomplète ou contredit les figures, réécris-la avec les valeurs lues, le calcul et la conclusion (résultat avec unité). Ne renvoie QUE les indicateurs à corriger ; laisse intacts ceux qui sont justes. Texte simple, sans LaTeX.\nRéponds uniquement par un JSON : {"corrections":[{"c":0,"i":1,"a":["réponse consigne 1","réponse consigne 2"]}]}';
+  const pr='Tu es un enseignant togolais expérimenté de '+e.mat+' (classe de '+e.classe+'). SITUATION : '+(e.sit||'')+'\n'+cons+'\nLECTURES DES FIGURES (les images jointes sont les figures) :\n'+figs.map(f=>f.t+' : '+f.l).join('\n')+'\n\nRÉPONSES ATTENDUES ACTUELLES (c = critère, i = indicateur, a = réponse attendue pour la consigne 1 puis la consigne 2) :\n'+ind.map(x=>'c'+x.c+' i'+x.i+' | '+x.n+' | '+JSON.stringify(x.a)).join('\n')+'\n\nRelis les figures et les valeurs lues. Pour chaque indicateur dont la réponse attendue est fausse, incomplète ou contredit les figures, réécris-la avec les valeurs lues, le calcul étape par étape (convertis les unités : 1 cm = 10⁷ nm, 1 mL = 1 cm³ ; additionne toutes les masses marquées ; volume = V2 − V1) et la conclusion (résultat avec unité). Ne renvoie QUE les indicateurs à corriger ; laisse intacts ceux qui sont justes. Texte simple, sans LaTeX.\nRéponds uniquement par un JSON : {"corrections":[{"c":0,"i":1,"a":["réponse consigne 1","réponse consigne 2"]}]}';
   let r;try{r=await sm.json(pr,blobs.length?{images:blobs,cache:false}:{cache:false})}catch(x){return 0}let n=0;
   ((r&&r.corrections)||[]).forEach(o=>{const y=e.c[+o.c]&&e.c[+o.c].i[+o.i];if(!y||!Array.isArray(o.a))return;o.a.slice(0,2).forEach((t,j)=>{t=clr(String(t||'').trim());if(t&&(j<(e.nc||1))){y.a=y.a||['',''];if(y.a[j]!==t){y.a[j]=t;n++}}})});return n}
 async function figures(F0){const e=E();if(!e)return;const pages=F0.filter(f=>isImg(f)||isPdf(f));if(!pages.length)return;
   let sm;try{sm=await ayhClaude.use('sample')}catch(x){}if(!sm)return;
   gmsg('Lecture des figures de l’épreuve…');cache.clear();
-  let r;try{r=await sm.json(FPROMPT(e),{images:[...await Promise.all(F0.filter(isImg).map(async f=>{try{return await new Promise(ok=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const k=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(ok,'image/jpeg',.85)};i.onerror=()=>{URL.revokeObjectURL(u);ok(f)};i.src=u})}catch(x){return f}})),...F0.filter(isPdf).map(f=>new Blob([f],{type:'application/pdf'}))],cache:false})}catch(x){r=null}
+  const L=await pageList(F0);let send=[],gridOk=L.length>0;
+  for(let q=1;q<=L.length&&gridOk;q++){const c=await pageCanvas(L,q);if(!c){gridOk=false;break}send.push(await gridBlob(c))}
+  if(!gridOk){send=[...await Promise.all(F0.filter(isImg).map(async f=>{try{return await new Promise(ok=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const k=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(ok,'image/jpeg',.85)};i.onerror=()=>{URL.revokeObjectURL(u);ok(f)};i.src=u})}catch(x){return f}})),...F0.filter(isPdf).map(f=>new Blob([f],{type:'application/pdf'}))]}
+  let r;try{r=await sm.json(FPROMPT(e)+(gridOk?GRIDTXT:''),{images:send,cache:false})}catch(x){r=null}
   const list=((r&&r.figures)||[]).filter(f=>f&&okBox(f.box)).slice(0,MAXF);if(!list.length){cache.clear();return}
-  const L=await pageList(F0),done=[];
+  const done=[];
   for(const f of list){const t=target(e,f),lec=String(f.lectures||'').trim(),des=String(f.d||'').trim(),ttl=clr(String(f.t||'Figure')),
       d=(des+(lec?' LECTURES : '+lec:'')).trim();let id='',ok=false;
-    try{const c=await pageCanvas(L,Math.max(1,Math.round(+f.page||1)));if(c){const k=crop(c,f.box.map(v=>Math.max(0,Math.min(1000,v))));id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);await pg('att:'+id,{d:k.u,w:k.w,h:k.h});ok=true;
+    try{const c=await pageCanvas(L,Math.max(1,Math.round(+f.page||1)));let bx=f.box.map(v=>Math.max(0,Math.min(1000,v))),good=true;if(c&&gridOk){gmsg('Vérification du cadrage de la figure…');const v=await checkBox(sm,c,f,bx);bx=v.box;good=v.ok}if(c&&good){const k=crop(c,bx);id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);await pg('att:'+id,{d:k.u,w:k.w,h:k.h});ok=true;
         attach(e,t,{k:'img',t:ttl,s:'',i:id,w:k.w/k.h>1.9?80:(k.w/k.h<.8?45:60),d});done.push({id,t:ttl,l:lec||des})}}catch(x){ok=false}
     if(!ok){const a={k:'img',t:ttl,s:'',i:'',d,w:60};attach(e,t,a);
       try{if(typeof aiGen=='function'&&d){const L2=t.k==='s'?e.satt:e.q[t.k].att;const j=L2.indexOf(a);if(j>=0){const bt={textContent:'',disabled:false};await aiGen(t.k,j,bt);if(a.i)done.push({id:a.i,t:ttl,l:lec||des})}}}catch(x){}}}
-  cache.clear();sv();let nv=0;if(done.length){gmsg('Vérification du corrigé avec les valeurs lues…');try{nv=await verify(e,done,sm)}catch(x){}}
+  cache.clear();sv();let nv=0;if(done.length){gmsg('Relecture agrandie des figures…');try{await refine(e,sm,done)}catch(x){}gmsg('Vérification du corrigé avec les valeurs lues…');try{nv=await verify(e,done,sm)}catch(x){}}
   sv();ed();const miss=list.length-done.length+done.filter(x=>false).length;const sans=[...(e.satt||[]),...(e.q||[]).flatMap(q=>q.att||[])].filter(x=>x&&x.k=='img'&&!x.i).length;if(sans)setTimeout(()=>msg('Une figure n’a pas pu être recadrée depuis le PDF (connexion) : importe plutôt l’épreuve en photo, ou ajoute l’image dans « Documents, tableaux et schémas ».'),2600);msg((list.length)+' figure'+(list.length>1?'s':'')+' de l’épreuve reproduite'+(list.length>1?'s':'')+(nv?' ; '+nv+' réponse'+(nv>1?'s':'')+' attendue'+(nv>1?'s':'')+' corrigée'+(nv>1?'s':'')+' d’après la figure':'')+'. À vérifier.')}
 
 /* ---------- Word : images intégrées au fichier ---------- */
@@ -3967,8 +3986,26 @@ async function docxFigs(F0){const e=E();if(!e)return;let sm;try{sm=await ayhClau
   const done=[];
   for(const f of((r&&r.figures)||[]).slice(0,MAXF)){const k=Math.round(+f.k)-1,x=sm1[k];if(!f||f.figure===false||!x)continue;const t=target(e,f),lec=String(f.lectures||'').trim(),des=String(f.d||'').trim(),ttl=clr(String(f.t||'Figure')),d=(des+(lec?' LECTURES : '+lec:'')).trim();
     const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);try{await pg('att:'+id,{d:x.u,w:x.w,h:x.h});attach(e,t,{k:'img',t:ttl,s:'',i:id,w:x.w/x.h>1.9?80:(x.w/x.h<.8?45:60),d});done.push({id,t:ttl,l:lec||des})}catch(z){}}
-  sv();let nv=0;if(done.length){gmsg('Vérification du corrigé avec les valeurs lues…');try{nv=await verify(e,done,sm)}catch(x){}}
+  sv();let nv=0;if(done.length){gmsg('Relecture agrandie des figures…');try{await refine(e,sm,done)}catch(x){}gmsg('Vérification du corrigé avec les valeurs lues…');try{nv=await verify(e,done,sm)}catch(x){}}
   sv();ed();if(done.length)msg(done.length+' figure'+(done.length>1?'s':'')+' du fichier Word reprise'+(done.length>1?'s':'')+(nv?' ; '+nv+' réponse'+(nv>1?'s':'')+' attendue'+(nv>1?'s':'')+' corrigée'+(nv>1?'s':'')+' d’après la figure':'')+'. À vérifier.')}
+
+/* ---------- relecture agrandie des figures (petits chiffres flous) ---------- */
+async function enhance(u){return new Promise(ok=>{const i=new Image();i.onload=()=>{try{const s=Math.min(3,Math.max(1,1500/Math.max(i.naturalWidth,i.naturalHeight))),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*s);c.height=Math.round(i.naturalHeight*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';try{x.filter='grayscale(1) contrast(1.4) brightness(1.05)'}catch(z){}x.drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.92))}catch(z){ok(u)}};i.onerror=()=>ok(u);i.src=u})}
+const nm=v=>String(v==null?'':v).replace(',','.').replace(/[^0-9.]/g,'');
+const sig=r=>((r&&Array.isArray(r.items))?r.items:[]).map(x=>nm(x.value)+String(x.unit||'').toLowerCase().replace(/\s/g,'')).sort().join('|');
+function ctxTxt(e){const t=[];(e.satt||[]).forEach(a=>{if(a&&a.k=='tab'&&Array.isArray(a.c))t.push(a.c.map(r=>r.join(' | ')).join('\n'))});return 'SITUATION : '+(e.sit||'')+(t.length?'\nTABLEAUX :\n'+t.join('\n'):'')}
+async function readFig(e,sm,f){let rec;try{rec=await pg('att:'+f.id)}catch(x){}if(!rec||!rec.d)return null;const b=dataBlob(await enhance(rec.d));if(!b)return null;
+  const P=v=>'Tu lis UNIQUEMENT la figure jointe, agrandie et contrastée, d’une épreuve de '+e.mat+' (classe de '+e.classe+'). Titre : '+f.t+'.\n'+ctxTxt(e)+'\n\nLis CHAQUE étiquette et chaque graduation chiffre par chiffre, '+(v==1?'de la gauche vers la droite puis de haut en bas':'de la droite vers la gauche puis de bas en haut')+'. Les petits nombres peuvent être flous : regarde bien la virgule et chaque chiffre (2,5 g n’est ni 25 g ni 7,5 g). Pour un instrument gradué (éprouvette, thermomètre, règle…), lis le niveau avec la graduation voisine. Pour des masses marquées, lis chaque masse puis additionne-les. Contrôle de cohérence : si un résultat calculé (par exemple une masse volumique) coïncide avec une valeur du tableau de l’épreuve, la lecture est probablement juste ; sinon relis les nombres douteux. N’invente jamais une valeur illisible : mets "sure":false.\nRéponds uniquement par un JSON : {"items":[{"label":"masse marquée 1","value":"2,5","unit":"g","sure":true}],"calculs":"calculs utiles aux lectures (somme, différence)","lectures":"récapitulatif des valeurs lues avec unités"}';
+  const run=v=>sm.json(P(v),{images:[b],cache:false}).catch(()=>null);
+  const [r1,r2]=await Promise.all([run(1),run(2)]);let best=r1||r2,flag=false;
+  if(r1&&r2&&sig(r1)!=sig(r2)){flag=true;let r3=null;try{r3=await sm.json('Deux lectures de la même figure (jointe) donnent des valeurs différentes.\nLECTURE A : '+JSON.stringify(r1.items)+'\nLECTURE B : '+JSON.stringify(r2.items)+'\n'+ctxTxt(e)+'\nRegarde la figure, tranche chiffre par chiffre, et utilise le contrôle de cohérence avec les valeurs de l’épreuve.\nRéponds uniquement par un JSON : {"items":[{"label":"…","value":"2,5","unit":"g","sure":true}],"calculs":"…","lectures":"récapitulatif"}',{images:[b],cache:false})}catch(x){}
+    if(r3&&Array.isArray(r3.items)){best=r3;flag=!(sig(r3)==sig(r1)||sig(r3)==sig(r2))}}
+  if(!best)return null;if((best.items||[]).some(x=>x&&x.sure===false))flag=true;
+  const l=String(best.lectures||'').trim()+(best.calculs?' Calculs : '+String(best.calculs).trim():'');if(!l.trim())return null;return{l:l.trim(),flag}}
+async function refine(e,sm,done){let bad=[];for(const f of done.slice(0,3)){try{const r=await readFig(e,sm,f);if(!r)continue;
+    const all=[...(e.satt||[]),...(e.q||[]).flatMap(q=>q.att||[])],a=all.find(x=>x&&x.i==f.id);if(a){const d0=String(a.d||'').replace(/\s*LECTURES\s*:.*$/s,'').trim();a.d=(d0+' LECTURES : '+r.l+(r.flag?' (LECTURE À VÉRIFIER)':'')).trim()}
+    f.l=r.l;if(r.flag)bad.push(f.t)}catch(x){}}
+  if(bad.length)setTimeout(()=>msg('Vérifie les valeurs lues sur la figure « '+bad[0]+' » : certains chiffres sont peu lisibles.'),3200);return bad.length}
 const og=window.gen2;
 if(typeof og=='function')window.gen2=async function(){const F0=(typeof imgs!='undefined'&&Array.isArray(imgs))?[...imgs]:[];
   try{const e=E();if(e&&F0.length&&typeof lecTxt=='function'&&!lecTxt(e)){const f=lessonsFor(e);
@@ -3976,7 +4013,7 @@ if(typeof og=='function')window.gen2=async function(){const F0=(typeof imgs!='un
   const r=await og.apply(this,arguments);
   try{const e=E();if(e&&F0.length&&F0.some(f=>isImg(f)||isPdf(f)))await figures(F0);else if(e&&F0.some(isDocx))await docxFigs(F0)}catch(x){gmsg('')}
   return r};
-window.__fig52={okBox,target,crop};
+window.__fig52={okBox,target,crop,gridBlob,imgCanvas};
 }catch(z){}})();
 
 </script>
