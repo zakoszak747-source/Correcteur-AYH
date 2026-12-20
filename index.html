@@ -4133,5 +4133,63 @@ window.gen2=async function(){const F0=(typeof imgs!='undefined'&&Array.isArray(i
   return r};
 }catch(z){}})();
 
+;
+/* AJOUT 55 */
+(function(){try{
+if(!(window.ayhClaude&&typeof window.ayhClaude.use=='function'))return;
+const keep=t=>String(t==null?'':t).trim().length>0;
+const wrap=use=>async function(n){const s=await use.apply(this,arguments);
+  if(n!=='sample'||typeof s!='function'||s.__o55||typeof s.json!='function')return s;const oj=s.json;
+  const w=function(){return s.apply(this,arguments)};
+  return Object.assign(w,s,{__o55:1,json:async function(p,o){const r=await oj.call(s,p,o);
+    try{const e=E(),P=String(p||'');if(!e||!r||typeof r!='object')return r;
+      // vérification d’après la figure : ne peut que COMPLÉTER une réponse vide
+      if(/RÉPONSES ATTENDUES ACTUELLES/.test(P)&&!/TOTAUX CALCULÉS/.test(P)&&Array.isArray(r.corrections)){
+        r.corrections.forEach(c=>{const y=e.c&&e.c[+c.c]&&e.c[+c.c].i&&e.c[+c.c].i[+c.i];if(!y||!Array.isArray(c.a))return;c.a=c.a.map((t,j)=>keep((y.a||[])[j])?'':t)})}
+      // « Pré-corriger » manuel : garde les réponses et le corrigé déjà écrits
+      if(/rédige un corrigé type complet, au niveau de la classe/.test(P)){
+        if(Array.isArray(r.attendus))r.attendus.forEach(c=>{const y=e.c&&e.c[+c.c]&&e.c[+c.c].i&&e.c[+c.c].i[+c.i];if(!y||!Array.isArray(c.a))return;c.a=c.a.map((t,j)=>keep((y.a||[])[j])?y.a[j]:t)});
+        if(keep(e.corrige))r.corrige=e.corrige}
+    }catch(x){}
+    return r}})};
+window.ayhClaude.use=wrap(window.ayhClaude.use);
+}catch(z){}})();
+
+;
+/* AJOUT 56 */
+(function(){try{
+const og=window.gen2;if(typeof og!='function'||!window.ayhClaude)return;
+const dB=u=>{try{const m=/^data:([^;]+);base64,(.*)$/.exec(u);if(!m)return null;const b=atob(m[2]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:m[1]})}catch(e){return null}};
+const isPdf=f=>/\.pdf$/i.test(f.name||'')||f.type=='application/pdf';
+const lastNum=t=>{const m=String(t||'').replace(/\s/g,'').match(/\d+(?:[.,]\d+)?(?:[×x*]10[⁰¹²³⁴⁵⁶⁷⁸⁹⁻\-\^0-9]+)?/g);return m?m[m.length-1].replace(',','.').toLowerCase():''};
+async function audit(F0){
+  const e=E();if(!e||!String(e.sit||'').trim()||!(e.c||[]).length)return 0;
+  let sm;try{sm=await window.ayhClaude.use('sample')}catch(x){}if(!sm)return 0;
+  const all=[...(e.satt||[]),...(e.q||[]).flatMap(q=>q.att||[])];const bl=[];
+  for(const a of all){if(bl.length>=3)break;if(a&&a.k=='img'&&a.i){try{const r=await pg('att:'+a.i),b=r&&dB(r.d);if(b)bl.push(b)}catch(x){}}}
+  if(!bl.length)for(const f of F0){if(bl.length>=3)break;if(isPdf(f))continue;try{const u=window.__fastImg?await window.__fastImg(f,1600,.85):null,b=u&&dB(u);if(b)bl.push(b)}catch(x){}}
+  const op=bl.length?{images:bl,cache:false}:{cache:false};
+  const lec=all.filter(a=>a&&a.k=='img'&&a.d).map(a=>(a.t||'Figure')+' : '+a.d).join('\n');
+  const cons=(e.cons||[]).slice(0,e.nc||2).map((c,j)=>'CONSIGNE '+(j+1)+' : '+c).join('\n');
+  const rows=[];(e.c||[]).forEach((c,ci)=>(c.i||[]).forEach((y,ii)=>{for(let j=0;j<(e.nc||1);j++){const a=String((y.a||[])[j]||'').trim();if(a)rows.push({c:ci,i:ii,j,a,n:y.n})}}));
+  if(!rows.length)return 0;
+  const pr='AUDIT. Tu es un enseignant togolais exigeant de '+e.mat+' (classe de '+e.classe+'). SITUATION : '+e.sit+'\n'+cons+(lec?'\nLECTURE DES FIGURES : '+lec:'')+'\nLes images jointes sont les figures. Recalcule toi-même chaque consigne depuis les données (additionne toutes les masses posées ensemble, volume = V final − V initial, convertis les unités). Puis juge chacune des RÉPONSES ATTENDUES ci-dessous. Une réponse est « juste » si son résultat final est exact, même si elle est formulée autrement ; ne la déclare « fausse » que si son résultat final ou sa conclusion est réellement erroné, après avoir refait le calcul. Pour une réponse fausse, donne la réponse corrigée (calcul + unité).\n'+rows.map((x,k)=>'#'+k+' | critère '+x.c+' indicateur '+x.i+' consigne '+(x.j+1)+' | '+x.n+' | '+x.a).join('\n').slice(0,6000)+'\nRéponds en JSON : {"juges":[{"k":0,"verdict":"juste|fausse","correction":"…"}]}';
+  const ask=async s=>{try{const r=await sm.json(pr+s,op);return(r&&r.juges)||[]}catch(x){return[]}};
+  const A=await ask(''),B=await ask(' ');
+  const g=(L,k)=>L.find(o=>+o.k===k);let n=0;const cl=typeof clr=='function'?clr:(s=>s);
+  rows.forEach((x,k)=>{const a=g(A,k),b=g(B,k);
+    if(!a||!b||a.verdict!='fausse'||b.verdict!='fausse')return;
+    const ca=String(a.correction||'').trim(),cb=String(b.correction||'').trim();
+    if(!ca||!cb||lastNum(ca)==''||lastNum(ca)!==lastNum(cb)||lastNum(ca)===lastNum(x.a))return;
+    const y=e.c[x.c].i[x.i];y.a=y.a||['',''];y.a[x.j]=cl(ca);n++});
+  if(n){try{sv()}catch(x){}try{if(typeof ed=='function')ed()}catch(x){}setTimeout(()=>{try{msg(n+' réponse(s) fausse(s) corrigée(s) après double vérification. À relire.')}catch(x){}},500)}
+  return n}
+window.__audit56=audit;
+window.gen2=async function(){const F0=(typeof imgs!='undefined'&&Array.isArray(imgs))?[...imgs]:[];
+  const r=await og.apply(this,arguments);
+  try{if(F0.length)await audit(F0)}catch(x){}
+  return r};
+}catch(z){}})();
+
 </script>
 </body></html>
