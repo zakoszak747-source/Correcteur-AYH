@@ -3915,6 +3915,26 @@ async function pageCanvas(L,p){const k=p;if(cache.has(k))return cache.get(k);con
 function crop(c,b){const W=c.width,H=c.height,m=6,x0=Math.max(0,b[0]-m),y0=Math.max(0,b[1]-m),x1=Math.min(1000,b[2]+m),y1=Math.min(1000,b[3]+m),sx=Math.round(x0/1000*W),sy=Math.round(y0/1000*H),sw=Math.max(8,Math.round((x1-x0)/1000*W)),sh=Math.max(8,Math.round((y1-y0)/1000*H)),k=Math.min(1,1400/Math.max(sw,sh)),o=document.createElement('canvas');o.width=Math.round(sw*k);o.height=Math.round(sh*k);const x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,o.width,o.height);x.drawImage(c,sx,sy,sw,sh,0,0,o.width,o.height);return{u:o.toDataURL('image/jpeg',.9),w:o.width,h:o.height}}
 const okBox=b=>Array.isArray(b)&&b.length==4&&b.every(v=>typeof v=='number'&&isFinite(v))&&b[2]-b[0]>=40&&b[3]-b[1]>=40&&b[0]>=-5&&b[1]>=-5&&b[2]<=1005&&b[3]<=1005;
 
+
+/* ---------- découpage de la page en blocs numérotés (repérage fiable) ---------- */
+function segment(c){const Wd=700,Hd=Math.max(1,Math.round(c.height*Wd/c.width)),o=document.createElement('canvas');o.width=Wd;o.height=Hd;const x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,Wd,Hd);x.drawImage(c,0,0,Wd,Hd);
+  const px=x.getImageData(0,0,Wd,Hd).data,n=Wd*Hd,g=new Float32Array(n);for(let i=0;i<n;i++)g[i]=.299*px[i*4]+.587*px[i*4+1]+.114*px[i*4+2];
+  const S=Wd+1,I=new Float64Array(S*(Hd+1));for(let y=0;y<Hd;y++){let r=0;for(let xx=0;xx<Wd;xx++){r+=g[y*Wd+xx];I[(y+1)*S+xx+1]=I[y*S+xx+1]+r}}
+  const R=12,ink=new Uint8Array(n);for(let y=0;y<Hd;y++){const y0=Math.max(0,y-R),y1=Math.min(Hd,y+R+1);for(let xx=0;xx<Wd;xx++){const x0=Math.max(0,xx-R),x1=Math.min(Wd,xx+R+1),a=(I[y1*S+x1]-I[y0*S+x1]-I[y1*S+x0]+I[y0*S+x0])/((x1-x0)*(y1-y0));if(g[y*Wd+xx]<a-22)ink[y*Wd+xx]=1}}
+  const dil=(src,rx,ry)=>{const t=new Uint8Array(n),d=new Uint8Array(n);for(let y=0;y<Hd;y++){let last=-1e9;for(let xx=0;xx<Wd;xx++){if(src[y*Wd+xx])last=xx;if(xx-last<=rx)t[y*Wd+xx]=1}last=1e9;for(let xx=Wd-1;xx>=0;xx--){if(src[y*Wd+xx])last=xx;if(last-xx<=rx)t[y*Wd+xx]=1}}
+    for(let xx=0;xx<Wd;xx++){let last=-1e9;for(let y=0;y<Hd;y++){if(t[y*Wd+xx])last=y;if(y-last<=ry)d[y*Wd+xx]=1}last=1e9;for(let y=Hd-1;y>=0;y--){if(t[y*Wd+xx])last=y;if(last-y<=ry)d[y*Wd+xx]=1}}return d};
+  const d=dil(ink,10,4),lab=new Int32Array(n),B=[],st=new Int32Array(n);let L=0;
+  for(let s=0;s<n;s++){if(!d[s]||lab[s])continue;L++;let top=0,x0=Wd,y0=Hd,x1=0,y1=0,cnt=0;st[top++]=s;lab[s]=L;
+    while(top){const q=st[--top],qx=q%Wd,qy=(q/Wd)|0;if(qx<x0)x0=qx;if(qx>x1)x1=qx;if(qy<y0)y0=qy;if(qy>y1)y1=qy;if(ink[q])cnt++;
+      if(qx>0&&d[q-1]&&!lab[q-1]){lab[q-1]=L;st[top++]=q-1}if(qx<Wd-1&&d[q+1]&&!lab[q+1]){lab[q+1]=L;st[top++]=q+1}if(qy>0&&d[q-Wd]&&!lab[q-Wd]){lab[q-Wd]=L;st[top++]=q-Wd}if(qy<Hd-1&&d[q+Wd]&&!lab[q+Wd]){lab[q+Wd]=L;st[top++]=q+Wd}}
+    const w=x1-x0+1,h=y1-y0+1;if(cnt<25||(w<6&&h<6))continue;if(w>.94*Wd&&h>.5*Hd)continue;if(h>.9*Hd)continue;
+    B.push({b:[Math.round(x0/Wd*1000),Math.round(y0/Hd*1000),Math.round((x1+1)/Wd*1000),Math.round((y1+1)/Hd*1000)],cnt})}
+  B.sort((a,b)=>(Math.round(a.b[1]/12)-Math.round(b.b[1]/12))||(a.b[0]-b.b[0]));return B.slice(0,70)}
+async function somBlob(c,B){const k=Math.min(1,1500/Math.max(c.width,c.height)),W=Math.round(c.width*k),H=Math.round(c.height*k),o=document.createElement('canvas');o.width=W;o.height=H;const x=o.getContext('2d');x.drawImage(c,0,0,W,H);const fs=Math.max(14,Math.round(W/60));x.font='bold '+fs+'px sans-serif';x.lineWidth=2;
+  B.forEach((q,i)=>{const a=q.b,px=a[0]/1000*W,py=a[1]/1000*H,w=(a[2]-a[0])/1000*W,h=(a[3]-a[1])/1000*H;x.strokeStyle='#0050ff';x.strokeRect(px,py,w,h);const t=String(i+1),tw=x.measureText(t).width+6;x.fillStyle='#fff';x.fillRect(px,py,tw,fs+4);x.fillStyle='#d00';x.fillText(t,px+3,py+fs)});
+  return await new Promise(ok=>o.toBlob(ok,'image/jpeg',.85))}
+const SOMTXT='\nSur chaque page, des blocs bleus NUMÉROTÉS (numéro en rouge, en haut à gauche de chaque bloc) découpent la page en morceaux. Pour chaque figure, donne dans "blocs" la liste des numéros des blocs qui la composent : le dessin ET ses légendes ou étiquettes (par exemple « Exp. 1 », « Exp. 2 »), parfois plusieurs blocs ; n’inclus JAMAIS un bloc qui est du texte d’énoncé, une consigne ou un tableau de texte. "box" reste facultatif si "blocs" est donné.';
+function unionBox(B,ids){const a=ids.map(i=>B[i-1]&&B[i-1].b).filter(Boolean);if(!a.length)return null;return[Math.min(...a.map(b=>b[0])),Math.min(...a.map(b=>b[1])),Math.max(...a.map(b=>b[2])),Math.max(...a.map(b=>b[3]))]}
 const GRIDTXT='\nUn quadrillage rouge gradué de 0 à 1000 (étiquettes sur les bords haut, bas, gauche et droite) est dessiné sur chaque page : sers-t’en pour lire les coordonnées de ton cadre avec précision ; ce quadrillage ne fait pas partie de la page. Le cadre doit entourer TOUT le dessin (instruments, légendes, graduations, titres « Exp. 1 ») et aucune ligne de texte de l’énoncé.';
 async function gridBlob(c,box){const k=Math.min(1,1500/Math.max(c.width,c.height)),W=Math.round(c.width*k),H=Math.round(c.height*k),o=document.createElement('canvas');o.width=W;o.height=H;const x=o.getContext('2d');x.drawImage(c,0,0,W,H);
   x.lineWidth=1;x.font='bold '+Math.max(13,Math.round(W/80))+'px sans-serif';
@@ -3947,16 +3967,17 @@ async function verify(e,figs,sm){const ind=[];(e.c||[]).forEach((c,ci)=>(c.i||[]
 async function figures(F0){const e=E();if(!e)return;const pages=F0.filter(f=>isImg(f)||isPdf(f));if(!pages.length)return;
   let sm;try{sm=await ayhClaude.use('sample')}catch(x){}if(!sm)return;
   gmsg('Lecture des figures de l’épreuve…');cache.clear();
-  const L=await pageList(F0);let send=[],gridOk=L.length>0;
-  for(let q=1;q<=L.length&&gridOk;q++){const c=await pageCanvas(L,q);if(!c){gridOk=false;break}send.push(await gridBlob(c))}
+  const L=await pageList(F0);let send=[],gridOk=L.length>0,segs=[],som=true;
+  for(let q=1;q<=L.length&&gridOk;q++){const c=await pageCanvas(L,q);if(!c){gridOk=false;break}let B=[];try{B=segment(c)}catch(x){B=[]}segs[q]=B;if(B.length<2||B.length>60)som=false;send.push(null)}
+  if(gridOk){for(let q=1;q<=L.length;q++){const c=await pageCanvas(L,q);send[q-1]=som?await somBlob(c,segs[q]):await gridBlob(c)}}
   if(!gridOk){send=[...await Promise.all(F0.filter(isImg).map(async f=>{try{return await new Promise(ok=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const k=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(ok,'image/jpeg',.85)};i.onerror=()=>{URL.revokeObjectURL(u);ok(f)};i.src=u})}catch(x){return f}})),...F0.filter(isPdf).map(f=>new Blob([f],{type:'application/pdf'}))]}
-  let r;try{r=await sm.json(FPROMPT(e)+(gridOk?GRIDTXT:''),{images:send,cache:false})}catch(x){r=null}
-  const list=((r&&r.figures)||[]).filter(f=>f&&okBox(f.box)).slice(0,MAXF);if(!list.length){cache.clear();return}
+  let r;try{r=await sm.json(FPROMPT(e)+(gridOk?(som?SOMTXT:GRIDTXT):''),{images:send,cache:false})}catch(x){r=null}
+  const list=((r&&r.figures)||[]).map(f=>{if(f&&gridOk&&som&&Array.isArray(f.blocs)){const B=segs[Math.max(1,Math.round(+f.page||1))]||[],ids=f.blocs.map(v=>Math.round(+v)).filter(v=>v>=1&&v<=B.length),u=unionBox(B,ids);if(u&&okBox(u)){f.box=u;f.parts=ids.slice(0,5).map(i=>B[i-1].b)}}return f}).filter(f=>f&&okBox(f.box)).slice(0,MAXF);if(!list.length){cache.clear();return}
   const done=[];
   for(const f of list){const t=target(e,f),lec=String(f.lectures||'').trim(),des=String(f.d||'').trim(),ttl=clr(String(f.t||'Figure')),
       d=(des+(lec?' LECTURES : '+lec:'')).trim();let id='',ok=false;
     try{const c=await pageCanvas(L,Math.max(1,Math.round(+f.page||1)));let bx=f.box.map(v=>Math.max(0,Math.min(1000,v))),good=true;if(c&&gridOk){gmsg('Vérification du cadrage de la figure…');const v=await checkBox(sm,c,f,bx);bx=v.box;good=v.ok}if(c&&good){const k=crop(c,bx);id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);await pg('att:'+id,{d:k.u,w:k.w,h:k.h});ok=true;
-        attach(e,t,{k:'img',t:ttl,s:'',i:id,w:k.w/k.h>1.9?80:(k.w/k.h<.8?45:60),d});done.push({id,t:ttl,l:lec||des})}}catch(x){ok=false}
+        attach(e,t,{k:'img',t:ttl,s:'',i:id,w:k.w/k.h>1.9?80:(k.w/k.h<.8?45:60),d});const pr=[];if(Array.isArray(f.parts)&&f.parts.length>1)for(const b of f.parts.slice(0,4)){try{pr.push(crop(c,b).u)}catch(z){}}done.push({id,t:ttl,l:lec||des,parts:pr})}}catch(x){ok=false}
     if(!ok){const a={k:'img',t:ttl,s:'',i:'',d,w:60};attach(e,t,a);
       try{if(typeof aiGen=='function'&&d){const L2=t.k==='s'?e.satt:e.q[t.k].att;const j=L2.indexOf(a);if(j>=0){const bt={textContent:'',disabled:false};await aiGen(t.k,j,bt);if(a.i)done.push({id:a.i,t:ttl,l:lec||des})}}}catch(x){}}}
   cache.clear();sv();let nv=0;if(done.length){gmsg('Relecture agrandie des figures…');try{await refine(e,sm,done)}catch(x){}gmsg('Vérification du corrigé avec les valeurs lues…');try{nv=await verify(e,done,sm)}catch(x){}}
@@ -3990,12 +4011,16 @@ async function docxFigs(F0){const e=E();if(!e)return;let sm;try{sm=await ayhClau
   sv();ed();if(done.length)msg(done.length+' figure'+(done.length>1?'s':'')+' du fichier Word reprise'+(done.length>1?'s':'')+(nv?' ; '+nv+' réponse'+(nv>1?'s':'')+' attendue'+(nv>1?'s':'')+' corrigée'+(nv>1?'s':'')+' d’après la figure':'')+'. À vérifier.')}
 
 /* ---------- relecture agrandie des figures (petits chiffres flous) ---------- */
-async function enhance(u){return new Promise(ok=>{const i=new Image();i.onload=()=>{try{const s=Math.min(3,Math.max(1,1500/Math.max(i.naturalWidth,i.naturalHeight))),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*s);c.height=Math.round(i.naturalHeight*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';try{x.filter='grayscale(1) contrast(1.4) brightness(1.05)'}catch(z){}x.drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.92))}catch(z){ok(u)}};i.onerror=()=>ok(u);i.src=u})}
+async function enhance(u,mx){return new Promise(ok=>{const i=new Image();i.onload=()=>{try{const s=Math.min(4,Math.max(1,(mx||1500)/Math.max(i.naturalWidth,i.naturalHeight))),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*s);c.height=Math.round(i.naturalHeight*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';try{x.filter='grayscale(1) contrast(1.4) brightness(1.05)'}catch(z){}x.drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.92))}catch(z){ok(u)}};i.onerror=()=>ok(u);i.src=u})}
 const nm=v=>String(v==null?'':v).replace(',','.').replace(/[^0-9.]/g,'');
 const sig=r=>((r&&Array.isArray(r.items))?r.items:[]).map(x=>nm(x.value)+String(x.unit||'').toLowerCase().replace(/\s/g,'')).sort().join('|');
 function ctxTxt(e){const t=[];(e.satt||[]).forEach(a=>{if(a&&a.k=='tab'&&Array.isArray(a.c))t.push(a.c.map(r=>r.join(' | ')).join('\n'))});return 'SITUATION : '+(e.sit||'')+(t.length?'\nTABLEAUX :\n'+t.join('\n'):'')}
+async function partReads(e,sm,f){const out=[];if(!Array.isArray(f.parts)||f.parts.length<2)return out;
+  await Promise.all(f.parts.map(async(u,i)=>{try{const b=dataBlob(await enhance(u,1600));if(!b)return;const r=await sm.json('Tu lis UNIQUEMENT ce morceau agrandi et contrasté d’une figure d’épreuve de '+e.mat+' (classe de '+e.classe+'), « '+f.t+' ». Lis chaque étiquette et chaque graduation chiffre par chiffre, avec la virgule décimale (2,5 g n’est ni 25 g ni 7,5 g) ; pour des masses marquées, lis chacune ; ne saute aucune étiquette ; n’invente rien d’illisible ("sure":false).\nRéponds uniquement par un JSON : {"items":[{"label":"masse marquée 1","value":"2,5","unit":"g","sure":true}],"lectures":"valeurs lues avec unités"}',{images:[b],cache:false});if(r&&Array.isArray(r.items))out[i]=r}catch(x){}}));
+  return out.filter(Boolean)}
 async function readFig(e,sm,f){let rec;try{rec=await pg('att:'+f.id)}catch(x){}if(!rec||!rec.d)return null;const b=dataBlob(await enhance(rec.d));if(!b)return null;
-  const P=v=>'Tu lis UNIQUEMENT la figure jointe, agrandie et contrastée, d’une épreuve de '+e.mat+' (classe de '+e.classe+'). Titre : '+f.t+'.\n'+ctxTxt(e)+'\n\nLis CHAQUE étiquette et chaque graduation chiffre par chiffre, '+(v==1?'de la gauche vers la droite puis de haut en bas':'de la droite vers la gauche puis de bas en haut')+'. Les petits nombres peuvent être flous : regarde bien la virgule et chaque chiffre (2,5 g n’est ni 25 g ni 7,5 g). Pour un instrument gradué (éprouvette, thermomètre, règle…), lis le niveau avec la graduation voisine. Pour des masses marquées, lis chaque masse puis additionne-les. Contrôle de cohérence : si un résultat calculé (par exemple une masse volumique) coïncide avec une valeur du tableau de l’épreuve, la lecture est probablement juste ; sinon relis les nombres douteux. N’invente jamais une valeur illisible : mets "sure":false.\nRéponds uniquement par un JSON : {"items":[{"label":"masse marquée 1","value":"2,5","unit":"g","sure":true}],"calculs":"calculs utiles aux lectures (somme, différence)","lectures":"récapitulatif des valeurs lues avec unités"}';
+  const PR=await partReads(e,sm,f),hint=PR.length?'\nLECTURES DÉTAILLÉES DE CHAQUE MORCEAU DE LA FIGURE (faites sur des agrandissements ; elles sont plus fiables pour les petits chiffres) : '+JSON.stringify(PR.map(r=>r.items))+'\nRegarde la figure entière, ne perds aucune étiquette de ces lectures, et vérifie-les.':'';
+  const P=v=>'Tu lis UNIQUEMENT la figure jointe, agrandie et contrastée, d’une épreuve de '+e.mat+' (classe de '+e.classe+'). Titre : '+f.t+'.\n'+ctxTxt(e)+'\n\nLis CHAQUE étiquette et chaque graduation chiffre par chiffre, '+(v==1?'de la gauche vers la droite puis de haut en bas':'de la droite vers la gauche puis de bas en haut')+'.'+hint+' Les petits nombres peuvent être flous : regarde bien la virgule et chaque chiffre (2,5 g n’est ni 25 g ni 7,5 g). Pour un instrument gradué (éprouvette, thermomètre, règle…), lis le niveau avec la graduation voisine. Pour des masses marquées, lis chaque masse puis additionne-les. Contrôle de cohérence : si un résultat calculé (par exemple une masse volumique) coïncide avec une valeur du tableau de l’épreuve, la lecture est probablement juste ; sinon relis les nombres douteux. N’invente jamais une valeur illisible : mets "sure":false.\nRéponds uniquement par un JSON : {"items":[{"label":"masse marquée 1","value":"2,5","unit":"g","sure":true}],"calculs":"calculs utiles aux lectures (somme, différence)","lectures":"récapitulatif des valeurs lues avec unités"}';
   const run=v=>sm.json(P(v),{images:[b],cache:false}).catch(()=>null);
   const [r1,r2]=await Promise.all([run(1),run(2)]);let best=r1||r2,flag=false;
   if(r1&&r2&&sig(r1)!=sig(r2)){flag=true;let r3=null;try{r3=await sm.json('Deux lectures de la même figure (jointe) donnent des valeurs différentes.\nLECTURE A : '+JSON.stringify(r1.items)+'\nLECTURE B : '+JSON.stringify(r2.items)+'\n'+ctxTxt(e)+'\nRegarde la figure, tranche chiffre par chiffre, et utilise le contrôle de cohérence avec les valeurs de l’épreuve.\nRéponds uniquement par un JSON : {"items":[{"label":"…","value":"2,5","unit":"g","sure":true}],"calculs":"…","lectures":"récapitulatif"}',{images:[b],cache:false})}catch(x){}
@@ -4013,7 +4038,45 @@ if(typeof og=='function')window.gen2=async function(){const F0=(typeof imgs!='un
   const r=await og.apply(this,arguments);
   try{const e=E();if(e&&F0.length&&F0.some(f=>isImg(f)||isPdf(f)))await figures(F0);else if(e&&F0.some(isDocx))await docxFigs(F0)}catch(x){gmsg('')}
   return r};
-window.__fig52={okBox,target,crop,gridBlob,imgCanvas};
+window.__fig52={okBox,target,crop,gridBlob,imgCanvas,segment,somBlob,unionBox};
+}catch(z){}})();
+
+;
+/* AJOUT 53 */
+(function(){try{
+if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return;
+let busy=false;
+const clearFlag=()=>{try{sessionStorage.removeItem('ayh_pickflag')}catch(e){}};
+const mk=(t,css,html)=>{const b=document.createElement(t);b.style.cssText=css;if(html!=null)b.innerHTML=html;return b};
+async function cam(inp){if(busy)return;busy=true;const shots=[];let stream=null,track=null;
+  const ov=mk('div','position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:#000;display:flex;flex-direction:column;font-family:system-ui,sans-serif');
+  const hint=mk('div','color:#fff;padding:12px 14px;font-size:15px;text-align:center;line-height:1.4','Cadre toute la page, bien droite et nette, puis touche le rond blanc. Tu peux photographier plusieurs pages.');
+  const vid=mk('video','flex:1;min-height:0;width:100%;object-fit:contain;background:#000');vid.setAttribute('playsinline','');vid.muted=true;vid.autoplay=true;
+  const bar=mk('div','display:flex;align-items:center;justify-content:space-between;padding:14px 22px 26px;gap:12px');
+  const bx=mk('button','width:58px;height:58px;border-radius:50%;border:0;background:#333;color:#fff;font-size:26px','✕');
+  const mid=mk('div','display:flex;flex-direction:column;align-items:center;gap:6px');
+  const sh=mk('button','width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:#e5e5e5;box-shadow:0 0 0 3px #000 inset');
+  const cnt=mk('div','color:#fff;font-size:13px;min-height:16px','');
+  const bd=mk('button','min-width:58px;height:58px;border-radius:29px;border:0;background:#16a34a;color:#fff;font-size:20px;padding:0 16px;opacity:.4','✓');
+  mid.appendChild(sh);mid.appendChild(cnt);bar.appendChild(bx);bar.appendChild(mid);bar.appendChild(bd);ov.id='cam53';ov.appendChild(hint);ov.appendChild(vid);ov.appendChild(bar);document.body.appendChild(ov);
+  const stop=()=>{try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}try{ov.remove()}catch(e){}busy=false};
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:3072}},audio:false})}
+  catch(x){stop();inp.__native=true;try{inp.click()}catch(e){}setTimeout(()=>{inp.__native=false},800);return}
+  vid.srcObject=stream;try{await vid.play()}catch(e){}
+  track=stream.getVideoTracks()[0];try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+  try{const cp=track.getCapabilities&&track.getCapabilities();if(cp&&cp.torch){let on=false;const tb=mk('button','position:absolute;right:14px;top:14px;border:0;border-radius:18px;background:#333;color:#fff;font-size:15px;padding:8px 14px','Lampe');tb.onclick=async()=>{on=!on;try{await track.applyConstraints({advanced:[{torch:on}]})}catch(e){}};ov.appendChild(tb)}}catch(e){}
+  const upd=()=>{cnt.textContent=shots.length?shots.length+' photo'+(shots.length>1?'s':''):'';bd.style.opacity=shots.length?'1':'.4'};
+  let wait=false;
+  sh.onclick=async()=>{if(wait)return;wait=true;sh.style.background='#9ca3af';let file=null;
+    try{if(window.ImageCapture){const ic=new ImageCapture(track),cap=await ic.getPhotoCapabilities(),o={};if(cap.imageWidth&&cap.imageWidth.max)o.imageWidth=Math.min(cap.imageWidth.max,2600);const bl=await ic.takePhoto(o);if(bl&&bl.size>20000)file=new File([bl],'photo_'+Date.now()+'.jpg',{type:bl.type||'image/jpeg'})}}catch(e){file=null}
+    if(!file){try{const w=vid.videoWidth,h=vid.videoHeight;if(w&&h){const k=Math.min(1,2600/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(vid,0,0,c.width,c.height);const bl=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.92));if(bl)file=new File([bl],'photo_'+Date.now()+'.jpg',{type:'image/jpeg'})}}catch(e){file=null}}
+    if(file){shots.push(file);upd();hint.textContent='Photo '+shots.length+' prise. Tu peux en prendre une autre, ou touche ✓ pour terminer.'}else hint.textContent='La photo n’a pas pu être prise. Réessaie.';
+    sh.style.background='#e5e5e5';wait=false};
+  bx.onclick=()=>stop();
+  bd.onclick=()=>{if(!shots.length)return;const F=shots.slice();stop();clearFlag();try{const dt=new DataTransfer();F.forEach(f=>dt.items.add(f));inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}}}
+document.addEventListener('click',e=>{try{const t=e.target,i=t&&t.closest&&(t.closest('input[type=file][capture]')||((t.closest('label')||{}).querySelector&&t.closest('label').querySelector('input[type=file][capture]')));
+  if(!i||i.__native||busy)return;e.preventDefault();e.stopPropagation();clearFlag();cam(i)}catch(x){}},true);
+window.__cam53=cam;
 }catch(z){}})();
 
 </script>
