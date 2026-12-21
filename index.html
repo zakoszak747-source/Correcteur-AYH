@@ -4036,7 +4036,13 @@ if(typeof og=='function')window.gen2=async function(){const F0=(typeof imgs!='un
   try{const e=E();if(e&&F0.length&&typeof lecTxt=='function'&&!lecTxt(e)){const f=lessonsFor(e);
     setTimeout(()=>msg(f.o?'Aucune leçon de ta classe : l’IA lira tes leçons de '+e.mat+' des autres classes.':'Aucune leçon enregistrée : l’IA corrigera avec ses connaissances du programme.'),600)}}catch(x){}
   const r=await og.apply(this,arguments);
-  try{const e=E();if(e&&F0.length&&F0.some(f=>isImg(f)||isPdf(f)))await figures(F0);else if(e&&F0.some(isDocx))await docxFigs(F0)}catch(x){gmsg('')}
+  try{const e=E();
+    const snap=e?{q:(e.q||[]).map(q=>({a:q.a,en:q.en,colA:q.colA&&JSON.parse(JSON.stringify(q.colA)),colB:q.colB&&JSON.parse(JSON.stringify(q.colB))})),c:(e.c||[]).map(c=>(c.i||[]).map(y=>({a:(y.a||[]).slice()}))),k:e.corrige}:null;
+    try{if(e&&F0.length&&F0.some(f=>isImg(f)||isPdf(f)))await figures(F0);else if(e&&F0.some(isDocx))await docxFigs(F0)}finally{
+      /* la figure ne modifie ni la grille ni les réponses de l’exercice 3 : on les remet comme avant */
+      try{const e2=E();if(e2&&snap&&e2===e){if((e2.q||[]).length==snap.q.length)e2.q.forEach((q,i)=>{const s=snap.q[i];q.a=s.a;q.en=s.en;if(s.colA)q.colA=s.colA;if(s.colB)q.colB=s.colB});
+        (e2.c||[]).forEach((c,ci)=>(c.i||[]).forEach((y,ii)=>{const s=snap.c[ci]&&snap.c[ci][ii];if(s)y.a=s.a.slice()}));
+        if(typeof snap.k=='string')e2.corrige=snap.k;try{sv()}catch(x){}}}catch(x){}}}catch(x){gmsg('')}
   return r};
 window.__fig52={okBox,target,crop,gridBlob,imgCanvas,segment,somBlob,unionBox};
 }catch(z){}})();
@@ -4187,8 +4193,17 @@ async function audit(F0){
 window.__audit56=audit;
 window.gen2=async function(){const F0=(typeof imgs!='undefined'&&Array.isArray(imgs))?[...imgs]:[];
   const r=await og.apply(this,arguments);
-  try{if(F0.length)await audit(F0)}catch(x){}
+  /* audit manuel seulement : window.__audit56(F0) */
   return r};
+}catch(z){}})();
+
+;
+/* AJOUT 57 */
+(function(){try{
+const oa=window.aiGen,og=window.gen2;if(typeof oa!='function'||typeof og!='function')return;
+window.__noAI57=0;
+window.aiGen=async function(){if(window.__noAI57>0)return;return oa.apply(this,arguments)};
+window.gen2=async function(){window.__noAI57++;try{return await og.apply(this,arguments)}finally{setTimeout(()=>{window.__noAI57=Math.max(0,window.__noAI57-1)},0)}};
 }catch(z){}})();
 
 </script>
