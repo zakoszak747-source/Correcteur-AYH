@@ -3842,26 +3842,41 @@ window.__var50={units,choose};
 }catch(z){}})();
 
 ;
-/* AJOUT 51 */
+/* AJOUT 53 */
 (function(){try{
-const KF='ayh_pickflag';
-const ss=v=>{try{if(v===undefined)return sessionStorage.getItem(KF);if(v)sessionStorage.setItem(KF,v);else sessionStorage.removeItem(KF)}catch(e){return null}};
-function card(id,html,btn,ms){try{const o=document.getElementById(id);if(o)o.remove();const d=document.createElement('div');d.id=id;
-  d.style.cssText='position:fixed;left:12px;right:12px;bottom:76px;z-index:99999;background:#14532d;color:#fff;border:1px solid #22c55e;border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.45)';
-  d.innerHTML=html+(btn?'<div style="margin-top:10px"><button type="button" style="background:#22c55e;color:#052e16;border:0;border-radius:10px;padding:9px 16px;font-size:15px;font-weight:600">'+btn+'</button></div>':'');
-  (document.body||document.documentElement).appendChild(d);const b=d.querySelector('button');if(b)b.onclick=()=>d.remove();if(ms)setTimeout(()=>{try{d.remove()}catch(e){}},ms)}catch(e){}}
-/* 1. Le téléphone a rechargé la page pendant le choix du fichier : message clair et rassurant */
-try{const t=+ss()||0;if(t){ss('');if(Date.now()-t<900000){const go=()=>setTimeout(()=>card('memok','<b>Pas d’inquiétude, rien n’est perdu.</b><br>Ton téléphone manquait de mémoire pendant le choix du fichier, alors il a simplement rechargé l’application. Tes épreuves, tes grilles et tes réglages sont intacts.<br><br><b>Pour réussir :</b> ferme les autres applications (musique, WhatsApp, caméra…), puis choisis les pages quelques-unes à la fois (5 au maximum).','J’ai compris'),700);
-  if(document.readyState=='loading')document.addEventListener('DOMContentLoaded',go);else go()}}}catch(e){}
-const inp=t=>{try{return t&&t.closest&&(t.closest('input[type=file]')||((t.closest('label')||{}).querySelector&&t.closest('label').querySelector('input[type=file]')))}catch(e){return null}};
-document.addEventListener('click',e=>{try{if(inp(e.target))ss(String(Date.now()))}catch(x){}},true);
-const clear=()=>setTimeout(()=>ss(''),2500);
-window.addEventListener('focus',clear);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')clear()});
-/* 2. Sélection lourde : conseil avant que le téléphone ne manque de mémoire */
-document.addEventListener('change',e=>{try{const i=e.target;if(!i||i.type!='file'||!i.files)return;ss('');const F=[...i.files];if(!F.length)return;
-  const tot=F.reduce((a,f)=>a+(f.size||0),0),big=F.some(f=>/\.pdf$/i.test(f.name||'')&&f.size>6e6),nI=F.filter(f=>/^image\//.test(f.type||'')).length,low=(navigator.deviceMemory||8)<=3;
-  if(nI>(low?4:8)||tot>(low?15e6:30e6)||big)card('memw','<b>Beaucoup de données d’un coup.</b><br>Sur certains téléphones, cela peut recharger l’application. Pas de panique : tes données sont gardées. Si cela arrive, ferme les autres applications et envoie les pages par groupes de 5.','OK',9000)}catch(x){}},true);
-window.__mem51=1;
+if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return;
+let busy=false;
+const clearFlag=()=>{try{sessionStorage.removeItem('ayh_pickflag')}catch(e){}};
+const mk=(t,css,html)=>{const b=document.createElement(t);b.style.cssText=css;if(html!=null)b.innerHTML=html;return b};
+async function cam(inp){if(busy)return;busy=true;const shots=[];let stream=null,track=null;
+  const ov=mk('div','position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:#000;display:flex;flex-direction:column;font-family:system-ui,sans-serif');
+  const hint=mk('div','color:#fff;padding:12px 14px;font-size:15px;text-align:center;line-height:1.4','Cadre toute la page, bien droite et nette, puis touche le rond blanc. Tu peux photographier plusieurs pages.');
+  const vid=mk('video','flex:1;min-height:0;width:100%;object-fit:contain;background:#000');vid.setAttribute('playsinline','');vid.muted=true;vid.autoplay=true;
+  const bar=mk('div','display:flex;align-items:center;justify-content:space-between;padding:14px 22px 26px;gap:12px');
+  const bx=mk('button','width:58px;height:58px;border-radius:50%;border:0;background:#333;color:#fff;font-size:26px','✕');
+  const mid=mk('div','display:flex;flex-direction:column;align-items:center;gap:6px');
+  const sh=mk('button','width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:#e5e5e5;box-shadow:0 0 0 3px #000 inset');
+  const cnt=mk('div','color:#fff;font-size:13px;min-height:16px','');
+  const bd=mk('button','min-width:58px;height:58px;border-radius:29px;border:0;background:#16a34a;color:#fff;font-size:20px;padding:0 16px;opacity:.4','✓');
+  mid.appendChild(sh);mid.appendChild(cnt);bar.appendChild(bx);bar.appendChild(mid);bar.appendChild(bd);ov.id='cam53';ov.appendChild(hint);ov.appendChild(vid);ov.appendChild(bar);document.body.appendChild(ov);
+  const stop=()=>{try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}try{ov.remove()}catch(e){}busy=false};
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:3072}},audio:false})}
+  catch(x){stop();try{msg('Caméra intégrée indisponible ('+((x&&x.name)||'erreur')+').')}catch(e){}inp.__native=true;try{inp.click()}catch(e){}setTimeout(()=>{inp.__native=false},800);return}
+  vid.srcObject=stream;try{await vid.play()}catch(e){}
+  track=stream.getVideoTracks()[0];try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+  try{const cp=track.getCapabilities&&track.getCapabilities();if(cp&&cp.torch){let on=false;const tb=mk('button','position:absolute;right:14px;top:14px;border:0;border-radius:18px;background:#333;color:#fff;font-size:15px;padding:8px 14px','Lampe');tb.onclick=async()=>{on=!on;try{await track.applyConstraints({advanced:[{torch:on}]})}catch(e){}};ov.appendChild(tb)}}catch(e){}
+  const upd=()=>{cnt.textContent=shots.length?shots.length+' photo'+(shots.length>1?'s':''):'';bd.style.opacity=shots.length?'1':'.4'};
+  let wait=false;
+  sh.onclick=async()=>{if(wait)return;wait=true;sh.style.background='#9ca3af';let file=null;
+    try{if(window.ImageCapture){const ic=new ImageCapture(track),cap=await ic.getPhotoCapabilities(),o={};if(cap.imageWidth&&cap.imageWidth.max)o.imageWidth=Math.min(cap.imageWidth.max,2600);const bl=await ic.takePhoto(o);if(bl&&bl.size>20000)file=new File([bl],'photo_'+Date.now()+'.jpg',{type:bl.type||'image/jpeg'})}}catch(e){file=null}
+    if(!file){try{const w=vid.videoWidth,h=vid.videoHeight;if(w&&h){const k=Math.min(1,2600/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(vid,0,0,c.width,c.height);const bl=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.92));if(bl)file=new File([bl],'photo_'+Date.now()+'.jpg',{type:'image/jpeg'})}}catch(e){file=null}}
+    if(file){shots.push(file);upd();hint.textContent='Photo '+shots.length+' prise. Tu peux en prendre une autre, ou touche ✓ pour terminer.'}else hint.textContent='La photo n’a pas pu être prise. Réessaie.';
+    sh.style.background='#e5e5e5';wait=false};
+  bx.onclick=()=>stop();
+  bd.onclick=()=>{if(!shots.length)return;const F=shots.slice();stop();clearFlag();try{const dt=new DataTransfer();F.forEach(f=>dt.items.add(f));inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}}}
+document.addEventListener('click',e=>{try{const t=e.target,i=t&&t.closest&&(t.closest('input[type=file][capture]')||((t.closest('label')||{}).querySelector&&t.closest('label').querySelector('input[type=file][capture]')));
+  if(!i||i.__native||busy)return;e.preventDefault();e.stopPropagation();clearFlag();cam(i)}catch(x){}},true);
+window.__cam53=cam;
 }catch(z){}})();
 
 </script>
