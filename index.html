@@ -3870,7 +3870,7 @@ window.__mem51=1;
 const MAXF=6,GL=u=>{try{return typeof u=='function'}catch(e){return false}};
 const dataBlob=u=>{try{const m=/^data:([^;]+);base64,(.*)$/.exec(u);if(!m)return null;const b=atob(m[2]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:m[1]})}catch(e){return null}};
 const gmsg=t=>{try{const g=document.getElementById('gm');if(g)g.textContent=t}catch(e){}};
-const LEC='LEÇONS DE RÉFÉRENCE',LECONLY='\n\nPRIORITÉ AUX LEÇONS : réponds d’abord d’après les LEÇONS DE RÉFÉRENCE fournies (mêmes définitions, mêmes formules, même vocabulaire ; si la réponse demandée y figure, recopie-la telle quelle). Si un point n’y figure pas, ou s’il n’y a aucune leçon, réponds avec tes propres connaissances du programme togolais, avec exactitude, sans contredire les leçons.',FIG='\n\nFIGURES ET LEÇONS (prioritaire) : lis chaque figure de l’épreuve (balance, éprouvette graduée, courbe, circuit, schéma légendé…) avec une extrême précision : lis les graduations, additionne les masses marquées, soustrais les volumes, compte les divisions, et écris dans la réponse attendue les valeurs lues, le calcul et la conclusion (ex. 100 + 50 + 8 = 158 g ; 37 − 17 = 20 cm³ ; ρ = 158 / 20 = 7,9 g/cm³ donc le fer). Vérifie tes lectures en les recalculant. N’invente aucune valeur qui ne figure pas sur la figure. PRIORITÉ AUX LEÇONS : réponds d’abord d’après les LEÇONS DE RÉFÉRENCE fournies (mêmes définitions, mêmes formules, même vocabulaire ; si la réponse demandée y figure, recopie-la telle quelle). Si un point n’y figure pas, ou s’il n’y a aucune leçon, réponds avec tes propres connaissances du programme togolais, avec exactitude, sans contredire les leçons.';
+const LEC='LEÇONS DE RÉFÉRENCE',LECONLY='\n\nCOMBINE LES LEÇONS ET TA PROPRE RÉSOLUTION : 1) lis d’abord les LEÇONS DE RÉFÉRENCE et prends-y les définitions, les formules, les notations, la méthode et le vocabulaire de l’enseignant ; 2) puis RÉSOUS TOI-MÊME la question complètement avec tes connaissances du programme togolais : données, formule du cours, calcul détaillé étape par étape avec les unités, résultat numérique, conclusion rédigée. En mathématiques et en physique-chimie, ne te limite jamais à recopier une formule ou une phrase du cours : la réponse attendue contient le raisonnement et le résultat calculé. Si le cours est incomplet ou absent sur un point, complète avec tes connaissances, sans contredire les leçons.',FIG='\n\nFIGURES ET LEÇONS (prioritaire) : lis chaque figure de l’épreuve (balance, éprouvette graduée, courbe, circuit, schéma légendé…) avec une extrême précision : lis les graduations, additionne les masses marquées, soustrais les volumes, compte les divisions, et écris dans la réponse attendue les valeurs lues, le calcul et la conclusion (ex. 100 + 50 + 8 = 158 g ; 37 − 17 = 20 cm³ ; ρ = 158 / 20 = 7,9 g/cm³ donc le fer). Vérifie tes lectures en les recalculant. N’invente aucune valeur qui ne figure pas sur la figure. PRIORITÉ AUX LEÇONS : réponds d’abord d’après les LEÇONS DE RÉFÉRENCE fournies (mêmes définitions, mêmes formules, même vocabulaire ; si la réponse demandée y figure, recopie-la telle quelle). Si un point n’y figure pas, ou s’il n’y a aucune leçon, réponds avec tes propres connaissances du programme togolais, avec exactitude, sans contredire les leçons.';
 const isImp=p=>typeof p=='string'&&/Lis l’épreuve fournie/.test(p)&&/"parties"/.test(p);
 const isSolve=p=>typeof p=='string'&&(/Voici un exercice d’une épreuve :/.test(p)||/rédige la réponse attendue complète et exacte \(corrigé\)/.test(p));
 function lessonsFor(e){try{let L=(typeof lecTxt=='function')?lecTxt(e):'';if(L)return{t:L,o:0};
@@ -3888,7 +3888,7 @@ const wrapUse=use=>async function(n){const s=await use.apply(this,arguments);
   if(n!=='sample'||typeof s!='function'||s.__o52||typeof s.json!='function')return s;const oj=s.json;
   const w=function(){return s.apply(this,arguments)};
   return Object.assign(w,s,{__o52:1,json:async function(p,o){let q=p,oo=o;
-    try{if(isImp(p)&&p.indexOf('FIGURES ET LEÇONS (prioritaire)')<0){let add='';const e=E();if(e&&p.indexOf(LEC)<0){const L=lessonsFor(e).t;if(L)add='\n\n'+LEC+' (cours de l’enseignant) :\n'+L}q=p+add+(window.__figPrompt58?FIG:LECONLY)}
+    try{if(isImp(p)&&p.indexOf('FIGURES ET LEÇONS (prioritaire)')<0){let add='';const e=E();if(e&&p.indexOf(LEC)<0){const L=lessonsFor(e).t;if(L)add='\n\n'+LEC+' (cours de l’enseignant) :\n'+L}q=p+add+FIG}
       else if(isSolve(p)&&p.indexOf('FIGURES ET LEÇONS (prioritaire)')<0){const e=E();let add='';
         if(e){const L=lessonsFor(e).t;if(L&&p.indexOf(LEC)<0)add+='\n\n'+LEC+' (cours de l’enseignant ; à utiliser pour les définitions, les formules et le vocabulaire) :\n'+L;
           const d=window.__figPrompt58?await docsOf(e):{txt:'',blobs:[]};if(d.txt)add+='\n\nDOCUMENTS DE L’ÉPREUVE (valeurs lues sur les tableaux et figures ; utilise-les pour répondre) :\n'+d.txt;
@@ -4036,7 +4036,7 @@ if(typeof og=='function')window.gen2=async function(){const F0=(typeof imgs!='un
   try{const e=E();if(e&&F0.length&&typeof lecTxt=='function'&&!lecTxt(e)){const f=lessonsFor(e);
     setTimeout(()=>msg(f.o?'Aucune leçon de ta classe : l’IA lira tes leçons de '+e.mat+' des autres classes.':'Aucune leçon enregistrée : l’IA corrigera avec ses connaissances du programme.'),600)}}catch(x){}
   const r=await og.apply(this,arguments);
-  try{const e=E();
+  try{if(!window.__figCrop59)throw 0;const e=E();
     const snap=e?{q:(e.q||[]).map(q=>({a:q.a,en:q.en,colA:q.colA&&JSON.parse(JSON.stringify(q.colA)),colB:q.colB&&JSON.parse(JSON.stringify(q.colB))})),c:(e.c||[]).map(c=>(c.i||[]).map(y=>({a:(y.a||[]).slice()}))),k:e.corrige}:null;
     try{if(e&&F0.length&&F0.some(f=>isImg(f)||isPdf(f)))await figures(F0);else if(e&&F0.some(isDocx))await docxFigs(F0)}finally{
       /* la figure ne modifie ni la grille ni les réponses de l’exercice 3 : on les remet comme avant */
@@ -4135,7 +4135,7 @@ async function finalSolve(F0){
 window.__final54=finalSolve;
 window.gen2=async function(){const F0=(typeof imgs!='undefined'&&Array.isArray(imgs))?[...imgs]:[];
   const r=await og.apply(this,arguments);
-  try{if(F0.length)await finalSolve(F0)}catch(x){}
+  try{if(F0.length&&window.__final59)await finalSolve(F0)}catch(x){}
   return r};
 }catch(z){}})();
 
