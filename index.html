@@ -3879,5 +3879,26 @@ document.addEventListener('click',e=>{try{const t=e.target,i=t&&t.closest&&(t.cl
 window.__cam53=cam;
 }catch(z){}})();
 
+;
+/* AJOUT 58 */
+(function(){try{
+if(!(window.ayhClaude&&typeof window.ayhClaude.use=='function'))return;
+const num=v=>{const x=parseFloat(String(v==null?'':v).replace(/\s/g,'').replace(',','.'));return isFinite(x)?x:null};
+const fr=x=>String(Math.round(x*1e6)/1e6).replace('.',',');
+const RP='Les images jointes sont les pages d’une épreuve. Observe uniquement les figures (balance, éprouvettes graduées, instruments gradués). Relève CHAQUE valeur écrite ou lue : pour une balance, liste séparément TOUTES les masses marquées posées ensemble sur le plateau (par exemple 2,5 ; 20 ; 30) sans en oublier ; pour une éprouvette, le niveau initial et le niveau final. S’il n’y a aucune figure de ce genre, réponds {"mesures":[]}. JSON : {"mesures":[{"nom":"masses marquées posées sur le plateau","termes":[nombres],"unite":"g"},{"nom":"volume initial","termes":[nombre],"unite":"mL"},{"nom":"volume final","termes":[nombre],"unite":"mL"}]}';
+const parse=r=>((r&&r.mesures)||[]).filter(m=>m&&Array.isArray(m.termes)).map(m=>{const t=m.termes.map(num).filter(v=>v!=null);return{n:String(m.nom||''),t,u:String(m.unite||''),s:t.reduce((a,b)=>a+b,0)}}).filter(m=>m.t.length);
+const sig=M=>M.map(m=>m.t.map(fr).sort().join('+')).sort().join('|');
+const wrap=use=>async function(n){const s=await use.apply(this,arguments);
+  if(n!=='sample'||typeof s!='function'||s.__o58||typeof s.json!='function')return s;const oj=s.json;
+  const w=function(){return s.apply(this,arguments)};
+  return Object.assign(w,s,{__o58:1,json:async function(p,o){let q=p;
+    try{if(typeof p=='string'&&/Lis (TOUTES les pages de )?l’épreuve fournie/.test(p)&&/"parties"|parties/.test(p)&&o&&o.images&&o.images.length&&p.indexOf('VALEURS LUES SUR LES FIGURES')<0){
+      const a=parse(await oj.call(s,RP,{images:o.images,cache:false})),b=parse(await oj.call(s,RP,{images:o.images,cache:false}));
+      if(a.length&&b.length&&sig(a)==sig(b))
+        q=p+'\n\nVALEURS LUES SUR LES FIGURES (lues deux fois, exactes ; TOTAUX CALCULÉS) : utilise-les telles quelles dans les réponses attendues et le corrigé, et additionne bien TOUTES les masses marquées posées sur le plateau :\n'+a.map(m=>'- '+m.n+' : '+(m.t.length>1?m.t.map(fr).join(' + ')+' = '+fr(m.s):fr(m.s))+' '+m.u).join('\n')}}catch(x){q=p}
+    return oj.call(s,q,o)}})};
+window.ayhClaude.use=wrap(window.ayhClaude.use);
+}catch(z){}})();
+
 </script>
 </body></html>
