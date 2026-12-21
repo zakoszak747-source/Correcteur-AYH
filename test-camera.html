@@ -1,0 +1,23 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Test caméra</title>
+<style>body{font-family:system-ui;margin:0;padding:14px;max-width:560px}button{font-size:17px;padding:12px 16px;margin:6px 0;width:100%;border-radius:10px;border:1px solid #888}video,img{width:100%;background:#000;margin-top:8px}pre{white-space:pre-wrap;background:#f2f2f2;padding:10px;border-radius:8px;font-size:13px}</style></head><body>
+<h2>Test de la caméra</h2>
+<p>Fais les 3 tests dans l’ordre, puis envoie-moi une capture d’écran de la zone « Résultat ».</p>
+<button id="b1">1) Caméra intégrée (sans appareil photo Android)</button><video id="v" playsinline muted style="display:none"></video>
+<button id="b2" style="display:none">Prendre la photo</button>
+<button id="b3">2) Appareil photo Android (photo normale)</button><input id="f" type="file" accept="image/*" capture="environment" style="display:none">
+<button id="b4">3) Choisir dans la galerie</button><input id="g" type="file" accept="image/*" style="display:none">
+<img id="im" style="display:none"><h3>Résultat</h3><pre id="r"></pre>
+<script>
+const r=document.getElementById('r');const L=t=>r.textContent+=t+'\n';
+L('Mémoire appareil (Go, approx.) : '+(navigator.deviceMemory||'inconnue'));
+L('Application installée : '+(matchMedia('(display-mode: standalone)').matches?'oui':'non'));
+L('Navigateur : '+navigator.userAgent.slice(0,110));
+let st;
+b1.onclick=async()=>{try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});v.srcObject=st;v.style.display='block';await v.play();b2.style.display='block';L('TEST 1 : caméra intégrée OUVERTE ('+v.videoWidth+'x'+v.videoHeight+')')}catch(e){L('TEST 1 : ÉCHEC → '+(e.name||'')+' '+(e.message||''))}};
+b2.onclick=()=>{const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);c.toBlob(b=>{im.src=URL.createObjectURL(b);im.style.display='block';L('TEST 1 : photo prise '+c.width+'x'+c.height+', '+Math.round(b.size/1024)+' Ko → CHARGÉE')},'image/jpeg',.9)};
+const got=n=>e=>{const f=e.target.files[0];if(!f){L(n+' : aucun fichier reçu');return}im.src=URL.createObjectURL(f);im.style.display='block';L(n+' : fichier reçu '+Math.round(f.size/1024)+' Ko → CHARGÉ')};
+b3.onclick=()=>{L('TEST 2 : ouverture de l’appareil photo Android…');f.click()};f.onchange=got('TEST 2');
+b4.onclick=()=>g.click();g.onchange=got('TEST 3');
+document.addEventListener('visibilitychange',()=>L('(page '+(document.hidden?'masquée':'revenue')+')'));
+window.addEventListener('pageshow',e=>L('(pageshow, rechargée depuis le cache : '+e.persisted+')'));
+</script></body></html>
