@@ -3959,5 +3959,15 @@ if(typeof og=='function')window.gen2=async function(){const F0=curDocx();const r
   return r};
 }catch(z){}})();
 
+;
+/* AJOUT 60 */
+(function(){try{
+const om=window.mCorr;if(typeof om!='function')return;
+const isD=a=>a&&String(a.src||'').indexOf('docx59:')==0,hide=L=>(L||[]).filter(a=>!isD(a));
+window.mCorr=function(e){if(!e)return om.apply(this,arguments);const bs=e.satt,qs=(e.q||[]).map(q=>q.att);
+  try{e.satt=hide(e.satt);(e.q||[]).forEach(q=>{if(q.att)q.att=hide(q.att)});return om.apply(this,arguments)}
+  finally{e.satt=bs;(e.q||[]).forEach((q,i)=>{q.att=qs[i]})}};
+}catch(z){}})();
+
 </script>
 </body></html>
